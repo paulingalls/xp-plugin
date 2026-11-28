@@ -259,6 +259,46 @@ def test_closed_citation_and_rerun(publishing, monkeypatch, disposition, existin
     assert len(creates) == int(not existing)
 
 
+@pytest.mark.parametrize("proposal", [False, True])
+@pytest.mark.parametrize("text", ["Keep evidence", "Keep  evidence"])
+def test_open_citation_and_rerun(publishing, monkeypatch, proposal, text):
+    original = f"- L17 [proposed] {text} (seen: prior:0) -> proposal: act; #824\n"
+    wiki_seed(publishing, original)
+    snapshot = state(publishing)
+    snapshot["issues"] = [
+        dict(
+            number=824,
+            title="Keep evidence",
+            state="OPEN",
+            stateReason=None,
+            closedAt=None,
+            labels=[{"name": "lesson"}],
+        )
+    ]
+    publishing[3].write_text(json.dumps(snapshot))
+    result(monkeypatch)
+    import os
+
+    answer = json.loads(os.environ["RETRO_RESULT"])
+    answer["sightings"] = [{"lesson": "#824"}]
+    answer["proposals"][0]["lessons"] = ["#824"]
+    if not proposal:
+        answer["proposals"] = []
+    monkeypatch.setenv("RETRO_RESULT", json.dumps(answer))
+    expected = original.replace("prior:0", f"prior:0, {shared.owner()}:1")
+    for _ in range(2):
+        assert xp.main(["retro", "1"]) == 0
+        assert (publishing[2] / "retro.md").is_file()
+        assert "#824 Keep evidence" in (publishing[4] / "retro-prompt").read_text()
+        assert wiki_read(publishing) == expected
+        assert state(publishing)["issues"] == snapshot["issues"]
+        assert not [
+            a
+            for a, _ in state(publishing)["calls"]
+            if a[:2] in (["issue", "create"], ["issue", "close"])
+        ]
+
+
 @pytest.mark.parametrize("invalid", ["open", "nonlesson", "absent", "marker"])
 def test_invalid_citation_preserves_answer(publishing, monkeypatch, capsys, invalid):
     snapshot, answer = closed_citation(publishing, monkeypatch)
@@ -278,7 +318,7 @@ def test_invalid_citation_preserves_answer(publishing, monkeypatch, capsys, inva
     previous = publishing[2] / "retro.md"
     previous.write_text("Previous retro")
     assert xp.main(["retro", "1"]) == 1
-    assert "#780" in capsys.readouterr().err
+    assert "unknown lesson #780" in capsys.readouterr().err
     assert wiki_read(publishing) == original and previous.read_text() == "Previous retro"
     assert state(publishing)["issues"] == snapshot["issues"]
     assert not [

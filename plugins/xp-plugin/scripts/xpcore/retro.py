@@ -83,9 +83,17 @@ def validate(answer, markdown, records, issues=None):
             if lesson_issue(issue, "CLOSED") and "(seen:" not in issue["title"]:
                 refs[ref] = words(f"Replacement for {ref}: {issue['title']}")
                 continue
-            if ref not in records:
+            if ref in records:
+                refs[ref] = records[ref][2]
+                continue
+            record = (
+                next((r for r in records.values() if issue_number(r) == ref[1:]), None)
+                if re.fullmatch(r"#[1-9]\d*", ref)
+                else None
+            )
+            if record is None:
                 raise ValueError(f"unknown lesson {ref}")
-            refs[ref] = records[ref][2]
+            refs[ref] = words(record[2])
     if len(value["proposals"]) > 2:
         raise ValueError("at most two proposals")
     for proposal in value["proposals"]:
