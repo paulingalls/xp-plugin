@@ -21,12 +21,12 @@ under both JUDGMENT bars. Finding nothing is a valid result. No praise.
 
 Check, in order of payoff:
 
-1. Fault-inject every new guard, once: put the defect back and see the check go
-   red. A handback red is a claim: re-run it yourself. Drop each operand of a guard
-   on its own. A red reached through an input shared by two sites covers neither;
-   isolate each site. Start with a new test or guard the handback shows no red for.
-   A check green against a do-nothing implementation is vacuous; give the mutation
-   that proves it.
+1. From `git diff <base>..HEAD` over non-test files, list every new raise, refusal return and guard condition;
+   use the handback's guard list as one input, never as the inventory. Fault-inject every new guard once:
+   put the defect back; re-run handback reds yourself. Drop each operand on its own, isolating each site;
+   a red through input shared by two sites covers neither. Write a table row per operand: its mutation
+   and failing check (red), or why it needs none. An operand without a row is a finding.
+   A check green against a do-nothing implementation is vacuous; give the mutation that proves it.
 2. Correctness: who writes, reads and clears each stored value; what each removed
    line guaranteed; callers of every changed contract; inverted conditions.
 3. Scope honesty: the card claims what the diff does, ACs met in spirit, and no
