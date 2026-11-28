@@ -4,6 +4,13 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.17.2
+
+- A retro seat may cite an open lesson by its issue number (#N); it counts as a sighting
+  of the ledger line carrying that issue instead of failing the retro (#277).
+
+Release steps: none.
+
 ## v1.17.1
 
 - Story reviewers derive the guard inventory from the non-test range diff and
