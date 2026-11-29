@@ -6,6 +6,9 @@ per-sprint review reports.
 
 ## v1.18.0
 
+- The constraints template replaces the test-line ratio with each kept test
+  catching a defect no other test catches. Test reviews check for duplicate
+  catches and test edits made to save lines.
 - Sprint design reviews trace the next-change cost of copied rules, specific
   dependencies in general code, added jobs, coupled splits and structural tests.
   Story reviewers ask whether a routine or shared type gained another job or
@@ -25,8 +28,10 @@ per-sprint review reports.
   sightings of the code they name; a second distinct sprint on the same code
   proposes a refactor milestone with a windowed, sibling-glob Measure.
 
-Release steps: existing consumers update `.xp/constraints.md` item 4 by hand
-from `plugins/xp-plugin/templates/constraints.md`: retain the small-file caps;
+Release steps: existing consumers update `.xp/constraints.md` item 2 by hand
+from `plugins/xp-plugin/templates/constraints.md` to replace the test-line ratio
+with unique defect catches. Also update item 4 by hand from the same template:
+retain the small-file caps;
 meet them by moving out a second responsibility that changes for its own reason,
 never by cutting at a line count.
 
