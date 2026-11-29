@@ -22,8 +22,8 @@ executor, red first, with no prose about why.
   before it. A test that passes against a do-nothing implementation has no red.
   Within the card's Files, name the preparatory refactor needed (or none and why)
   and what the refactor after green leaves better.
-- The card's Acceptance, taken as given: the card was reviewed. A correction to
-  it or to a premise the card gets wrong, as a proposal.
+- Do not restate the card's AC or Acceptance. A correction to either or to a
+  premise the card gets wrong, as a proposal.
 - What you could not settle, as questions in the plan. The plan reviewer
   answers them or raises them to the lead.
 
