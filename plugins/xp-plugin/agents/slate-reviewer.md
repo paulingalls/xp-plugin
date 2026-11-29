@@ -34,7 +34,7 @@ Raise `QUESTION:` for each:
 - “Touches no milestone” lacks the user's words; a missing `Measure:`, missing
   `.xp/milestones.md`, or an unfilled template also raises this question.
 - The milestone's Measure is one sprint's acceptance.
-
+- A new or changed Measure term already reads green at the merge-base, or stays green when what it observes is deleted.
 ## Own
 The slate's coherence within the lead's intent; nothing in the repository.
 Reserved to the lead: titles, Executor lines, the goal, every `QUESTION:`.

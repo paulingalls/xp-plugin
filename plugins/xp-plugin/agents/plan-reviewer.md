@@ -16,7 +16,7 @@ Make targeted card edits in `<data>/plan.md`: locate with `rg -n '^#### <id>'`,
 read only that card's line range, and edit within it.
 Findings at the path you are given, one line per correction or problem: what,
 the value, the failure it prevents. `QUESTION:` on its own line, choice unedited,
-for the free-card Measure cases below, a choice that would change, narrow or
+for the applicable Measure cases below, a choice that would change, narrow or
 weaken an AC, or two readings of the card leading to different work; decide the
 rest and record why. No praise.
 
@@ -32,9 +32,9 @@ For a free card, which has had no slate review, raise `QUESTION:` for each:
 - “Touches no milestone” lacks the user's words; a missing `Measure:`, missing
   `.xp/milestones.md`, or an unfilled template also raises this question.
 - The milestone's Measure is one sprint's acceptance.
+- A new or changed Measure term already reads green at the merge-base, or stays green when what it observes is deleted.
 
-For sprint stories, the lead answered the slate's questions; run the Measure and treat a reading moved by landed cards as the premise holding.
-
+For sprint stories, the lead answered the slate's questions; run the Measure and treat a reading moved by landed cards as the premise holding. When the story changes the Measure, apply the new-or-changed-term case above.
 ## Own
 Correctness within the approved intent. You change nothing in the repository.
 Reserved to the lead: titles, Executor lines, and anything you mark `QUESTION:`.
