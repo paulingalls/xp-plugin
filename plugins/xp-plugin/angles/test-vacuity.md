@@ -14,6 +14,10 @@ every guard, assertion, validation and test this diff adds or changes:
   success; a suite that ran zero tests is a green that means nothing.
 - **Does it run on the path that matters**: the default path, the error path,
   the path a real caller takes?
+- For each test the range adds or changes, does another test already catch its
+  defect? Name both tests and the shared defect.
+- Was an assertion, case or why-comment dropped, or a test compressed, to save
+  lines? Name the dropped check or comment, or the compression.
 
 Report the check, the defect it claims to catch, and the mutation that leaves it
 green.
