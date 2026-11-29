@@ -319,6 +319,8 @@ def review_next(card_id: str, review: str) -> None:
     )
     print(
         "next: commits after the review are listed as unreviewed;"
+        " a fix made after review names its finding and the mutation it observed red"
+        " in the commit body;"
         f" xp.py story review {card_id} is optional; delete {story_dir(card_id) / 'handback.md'}"
         " to re-run the executor only for a finding needing a fresh implementation"
     )

@@ -4,6 +4,16 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.19.0
+
+- Story reviewers write a row per AC clause naming its credited test, the setup
+  step or assertion input made a no-op, and the result; still green is a finding
+  (#286).
+- Post-review fix advice asks the lead to name the finding and the mutation
+  observed red in the commit body. Another story review remains optional (#264).
+
+Release steps: none.
+
 ## v1.18.2
 
 - Slate and plan reviewers raise QUESTION for a new or changed Measure term that

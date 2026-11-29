@@ -380,6 +380,8 @@ def assert_fix_next(out, data, card_id):
         str(data / "worktrees" / card_id),
         land,
         "commits after the review are listed as unreviewed",
+        "a fix made after review names its finding and the mutation it observed red"
+        " in the commit body",
         "optional",
         f"delete {story(data, card_id) / 'handback.md'}",
         "re-run the executor",
