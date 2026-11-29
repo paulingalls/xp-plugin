@@ -19,7 +19,7 @@ fix over a cheaper one. Prefer deleting a rule/step, then check/tool, card, pros
 Each `drop (older shape: …)` and out-of-card seam or cap `QUESTION:` is a sighting;
 its lesson text names the code (file or routine). Reuse that code’s ledger lesson.
 On a second distinct sprint sighting of the same code, propose a refactor milestone
-for .xp/milestones.md: Goal, code, one-command Measure (growth or co-change), supporting sightings.
+for .xp/milestones.md: Goal, code, one-command Measure (line-count growth or files changed together), supporting sightings.
 Agent rules belong in .xp/constraints.md or .xp/system.md, the project prompt files.
 An applied lesson sighted again calls for deletion or replacement. Put process
 friction in an Upstream block worded for the plugin tracker without personal material.
