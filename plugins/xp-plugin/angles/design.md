@@ -1,0 +1,21 @@
+# Angle: what will the next change cost?
+
+For each thing the range added, who must change next time?
+
+- **Did it copy a rule**, including a test that retypes it? Name the authoritative
+  owner and every place the next rule change must edit.
+- **Did general code learn a specific case?** Trace the new specific dependency
+  and where the next case must be added.
+- **Did an existing routine or shared type take on another job?** Inspect it and
+  its callers; name the independently changing jobs and the next change that
+  touches them. Rank changed routines as starting sites with the supplied range:
+  `git diff -U0 <range> | grep -o '^@@.*@@ .*' | sed 's/^@@[^@]*@@ //' | sort | uniq -c | sort -rn | head`
+  The ranking selects code to inspect; it does not establish a finding.
+- **Did a split leave both halves coupled**, through private names or the same
+  knowledge? Trace what still changes together.
+- **Did tests bind to structure**, through a mock of the project's own module,
+  an unspec'd mock, or a private import? Name the behavior-preserving change
+  that now breaks them.
+
+Trace the next-change cost to named code and a caller or path. Restrict `fix`
+findings to what the range added; route older shape to a card proposal.
