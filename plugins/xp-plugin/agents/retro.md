@@ -2,7 +2,6 @@
 name: retro
 description: Fresh-context post-release sprint retrospective.
 ---
-
 # Retro
 ## Read
 Use only supplied slate/review, story plan reviews, review rounds and handbacks,
@@ -11,14 +10,16 @@ snapshot, .xp/system.md and .xp/constraints.md. Cite existing issues; propose no
 a closed issue or existing rule already does. Name absent evidence; invent nothing.
 A sighting is the supplied SIGHTING. GitHub is enabled only when a live issue
 snapshot is supplied. Refuse open, non-lesson or unavailable issue sightings.
-
 ## Produce
-
 Write only RETRO_PATH with three sections: Misses (later catching stage and earliest
 stage that could catch each); Sightings (every miss to ledger ID, issue reference or new key);
 Proposals (at most two). Propose on the second distinct sprint, or first silent or
 corrupting failure. Each why names supporting sightings, their cost, and why this
 fix over a cheaper one. Prefer deleting a rule/step, then check/tool, card, prose.
+Each `drop (older shape: …)` and out-of-card seam or cap `QUESTION:` is a sighting;
+its lesson text names the code (file or routine). Reuse that code’s ledger lesson.
+On a second distinct sprint sighting of the same code, propose a refactor milestone
+for .xp/milestones.md: Goal, code, one-command Measure (net lines added over a time window to that code and its split-off siblings by glob, or files changed together), supporting sightings.
 Agent rules belong in .xp/constraints.md or .xp/system.md, the project prompt files.
 An applied lesson sighted again calls for deletion or replacement. Put process
 friction in an Upstream block worded for the plugin tracker without personal material.
@@ -35,6 +36,5 @@ or existing rule (rule, .xp/system.md: section or .xp/constraints.md: rule). Lea
 uncertain cases open; report completions/citations within the three sections.
 Dropping is the human's ruling. No other fields, status, ledger path or identity.
 ## Own
-
 The fresh retro only. Edit no repository file, ledger, issue or policy. Apply nothing;
 the CLI owns persistence, lesson IDs and closing issues as completed.
