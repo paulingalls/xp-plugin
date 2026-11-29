@@ -4,6 +4,15 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.18.2
+
+- Slate and plan reviewers raise QUESTION for a new or changed Measure term that
+  is already green at the merge-base or stays green when what it observes is
+  deleted (#287). Plan reviewers also apply this case to sprint stories that
+  change the Measure.
+
+Release steps: none.
+
 ## v1.18.1
 
 - Planners no longer restate the card's AC or Acceptance in the plan, so a card
