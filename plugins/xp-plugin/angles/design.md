@@ -1,6 +1,6 @@
 # Angle: what will the next change cost?
 
-For each thing the range added, who must change next time?
+For code the range touched, who must change next time?
 
 - **Did it copy a rule**, including a test that retypes it? Name the authoritative
   owner and every place the next rule change must edit.
@@ -17,6 +17,7 @@ For each thing the range added, who must change next time?
   an unspec'd mock, or a private import? Name the behavior-preserving change
   that now breaks them.
 
-Trace the next-change cost to named code and a caller or path. Restrict `fix`
-findings to what the range added. Older shape is `drop (older shape: <the card
-to propose>)`, for the lead to slate.
+Trace the next-change cost to named code and a caller or path. Older shape in
+code the range touched is `fix` when a behavior-preserving change within the
+touched files clears it; larger work is `drop (older shape: <the card to propose>)`,
+for the lead to slate. Code the range did not touch is out of scope.

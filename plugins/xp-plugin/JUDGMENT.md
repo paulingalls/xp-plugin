@@ -5,7 +5,7 @@
 - **Findings** name code, current cost or failure, XP value, cheapest sufficient fix. Principles aren't proof. Like lines needn't duplicate knowledge; no imagined use or mandatory split.
 - **The bar**: work for silent or corrupting failures (false green, corrupted record, unreviewed merge), or certain or likely failures on the ordinary path in production (every run or common real input). Loud excuses only rare failures.
 - **Disposition**: fix by default; drop with reason; or debt under BOTH bars. Loud drops require rarity AND a too-big fix. No deferred production checks ("watch for it in production"): fix or debt.
-- **Red, green, refactor.** A preparatory change only if safer or simpler here, behavior preserved, existing checks green before and after.
+- **Red, green, refactor.** Refactor to make the change easy before it, and leave touched code better after green; preserve behavior, with checks green before and after each refactor.
 - **Tests**: outermost boundary reaching behavior; integration over unit; delete covered units. Commit-hook tests: under a minute; slower: push, sprint or nightly. Fault-inject new guards once, only for silent or corrupting failures.
 - **New information**: restate the purpose; no drift.
 - Escalate choices reserved to the lead. Unmet ACs and release blockers are not waivable. Agents judge; hooks validate.
