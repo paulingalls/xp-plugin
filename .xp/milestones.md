@@ -27,3 +27,9 @@ Measure: python3 -c 'exec("import re, subprocess as s, sys, tempfile\nfrom pathl
 Reading: 2026-11-27, before migration, /Users/paulingalls/src/projects/xp-plugin: distance=7: 7 of 7 sibling projects without a lessons ledger, 0 lessons seen 3+ times with no applied change. No project diagnostics. The reading after the by-hand migration remains a release follow-up.
 Candidates: fixes the retros already ask for (sprint retro-fixes); a cross-project read of
 sibling ledgers for what the plugin itself should change.
+
+## Code is designed for the next change
+Goal: "Classic Uncle Bob stuff, straight out of XP" (Paul)
+Measure: python3 -c 'import subprocess as s; hubs={"divineruin":["apps/agent/combat_packet*.py","apps/agent/session_data*.py"],"legacy":["packages/db/src/queries/legacy-scoped*.ts","apps/biographer/src/session/runtime*.py","apps/mobile/src/lib/route-paths.ts","apps/mobile/src/lib/routes.ts","apps/mobile/src/lib/screen-ids.ts"]}; net={r:sum(int(a) for a,b,*_ in (l.split("\t") for l in s.run(["git","-C","../"+r,"log","--since=6 weeks ago","--format=","--numstat","--",*p],capture_output=True,text=True,check=True).stdout.splitlines() if l.strip()) if a.isdigit() and b.isdigit()) for r,p in hubs.items()}; print(f"distance={sum(net.values()):+d} lines added to named hubs in 6 weeks ("+", ".join(f"{r} {n:+d}" for r,n in net.items())+")")'
+Reading: 2026-11-28, project root: distance=+2692 (divineruin +851, legacy +1841). It counts gross lines added, so moving code out of a hub cannot lower it; earlier net readings (+917 fixed paths, +1560 globs) let an extract read as progress. Target: flat or falling while features ship.
+Candidates: delete `plugins/xp-plugin/angles/design.md` if its reviews hold no findings after three consumer sprints (lead decision, 2026-11-28).

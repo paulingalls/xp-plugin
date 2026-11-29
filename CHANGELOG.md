@@ -4,6 +4,38 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.18.0
+
+- The constraints template replaces the test-line ratio with each kept test
+  catching a defect no other test catches. Test reviews check for duplicate
+  catches and test edits made to save lines.
+- Sprint design reviews trace the next-change cost of copied rules, specific
+  dependencies in general code, added jobs, coupled splits and structural tests.
+  Story reviewers ask whether a routine or shared type gained another job or
+  copied another module's rule.
+- Planners name where behavior lives and what it must not import, choosing the
+  smallest change that leaves each rule with one owner. Plan reviewers ask which
+  function, registry or shared type the plan widens.
+- Executors meet a line cap by moving out a responsibility that changes for its
+  own reason, or hand back a QUESTION when extraction cannot meet it.
+- Red, green, refactor: plans name the preparatory refactor that makes the change
+  easy (or why none is needed) and what the refactor after green leaves better;
+  executors name each refactor commit with its green runs before and after.
+- Design reviews fix older shape in touched code when a behavior-preserving
+  change in those files clears it, and route larger work as
+  `drop (older shape: <card>)`.
+- Retros treat older-shape drops and out-of-card seam or cap questions as
+  sightings of the code they name; a second distinct sprint on the same code
+  proposes a refactor milestone with a windowed, sibling-glob Measure.
+- The template's test rule drops the 2x line ratio: each kept test catches a
+  defect no other test catches, and tests are never compressed or stripped to
+  save lines. Test-vacuity reviews flag a duplicate catch or a compression.
+
+Release steps: existing consumers update `.xp/constraints.md` items 2 and 4 by
+hand from `plugins/xp-plugin/templates/constraints.md`. Item 2 replaces the
+test-line ratio with unique defect catches. Item 4 keeps the small-file caps and
+meets them by moving out a second responsibility, never by cutting at a line count.
+
 ## v1.17.2
 
 - A retro seat may cite an open lesson by its issue number (#N); it counts as a sighting

@@ -395,7 +395,7 @@ mitigation is step 1 deleting test files whole.
 
 ## 13. Our rules, for CLAUDE.md and .xp/constraints.md (not the plugin)
 
-- Shipped Python ≤ 4,000 lines, tests ≤ 2× shipped, enforced by `tests/scripts/ratchet.py`
+- Shipped Python ≤ 4,000 lines, enforced by `tests/scripts/ratchet.py`
   as a pre-commit wall, not a report.
 - Replace constraint 2 with: fault-inject every hard property. Advisory behavior gets no
   guard and no test.
@@ -447,15 +447,20 @@ copy: delete it.
 1. **Test behavior at the outermost boundary that reaches it, once.** When an
    integration or acceptance test covers a behavior, delete the unit tests that
    duplicate it. Unit tests are TDD scaffolding, not a permanent asset.
-2. **Tests cost what code costs.** Test lines stay at or below twice the lines
-   they test. The commit hook finishes in under a minute; everything slower runs at
-   push, at sprint close, or nightly. A slow test is a defect in the test.
+2. **Each kept test earns its place.** Name each test's behavior and boundary.
+   Each kept test catches a defect no other test catches: remove the code it
+   covers and it goes red where the others stay green. Delete a test a higher
+   boundary covers. Never compress a test, drop an assertion or why-comment,
+   or move test data where it is not counted, to save lines. The commit hook
+   finishes in under a minute; everything slower runs at push, at sprint close,
+   or nightly. A slow test is a defect in the test.
 3. **A guard is fault-injected once, when it is added, in its own test file,
    and only if its failure would be silent or corrupting.** No tests of tests,
    no meta-tests of gates, no proof that a check's corpus is non-empty. A loud
    failure needs no guard at all.
-4. **Small files: target 300 lines, hard cap 500, tests included.** Extract,
-   do not scroll.
+4. **Small files: target 300 lines, hard cap 500, tests included.** An agent
+   reads one file whole. Meet the cap by moving out a second responsibility that
+   changes for its own reason, never by cutting at a line count.
 5. **Comments carry only what a test or a name cannot**: the why, an external
    constraint, a rejected design. Restates the code or narrates history: delete.
 6. **Fail fast, fail loud.** Raise instead of returning None or empty; no
@@ -493,11 +498,11 @@ the surviving originals. Removed: 1 (replaced by 3), 5 (folded into 1), 6, 9, 10
 - Add template 1 and 2. 11 and 10 stay; 9 stays.
 
 **xp-plugin** (CLAUDE.md and `.xp/constraints.md`): §13 above, now derived from this
-template rather than hand-written: 2 is the 2x ratio and the ratchet wall, 3 replaces our
+template rather than hand-written: 2 is the template's test rule plus the shipped-Python wall, 3 replaces our
 constraint 2, and 11, 13 and 15 retire with the machinery they described.
 
 ### Cut procedure addendum
 
 Step 6 of §12 gains: ship the new template; install in each consumer and apply the edits
 above as that project's first card on the new plugin, with its ratchet number recorded in
-the card so the next sprint can see the ratio move.
+the card so the next sprint can see it move.

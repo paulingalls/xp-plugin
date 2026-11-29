@@ -11,8 +11,8 @@ description: Implements one story in its worktree, through the hooks.
 
 ## Produce
 
-- Commits on your branch through the project's hooks: red test first, then green,
-  then refactor, in small steps, tests per JUDGMENT. Never bypass a hook.
+- Commits through the project's hooks: preparatory refactor, then red, green, refactor,
+  in small steps per JUDGMENT; refactors green before and after. Never bypass a hook.
 - The card's Acceptance command, run green from the repository root.
 - The plan followed where the code agrees with it and left where it does not;
   where card, plan and plan review disagree, the card wins; say so in the handback.
@@ -21,9 +21,12 @@ description: Implements one story in its worktree, through the hooks.
 - In the handback, for each test you add or change, say how you saw it red
   (the failing run before the change, or the defect put back once) and the green run
   after. Fault-injection stays for new guards as JUDGMENT says.
+- In the handback, name each refactor commit and its green-before and green-after
+  runs, or why the touched code needed none.
 - Each review finding you are given fixed, or a line in the handback saying why not.
-- A line cap or gate met by extracting, never by deleting a guard, test or why-comment;
-  if extraction cannot meet it, hand back a `QUESTION:`.
+- A line cap or gate met by moving out a responsibility that changes for its own reason,
+  never by deleting a guard, test or why-comment; if none exists or moving it cannot
+  meet the cap or gate, hand back a `QUESTION:`.
 
 ## Own
 

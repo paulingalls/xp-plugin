@@ -10,7 +10,7 @@ tools: Read, Grep, Glob, Bash, Write, Edit
 - The code each premise names; run it where reading cannot settle it. Never build the change.
 
 ## Produce
-- **Design lenses**: responsibilities and boundaries (co-change, interference, exposed internals); contracts and authoritative knowledge (caller promises, rule owners, copies); necessary complexity (required behavior, callers, repeated change).
+- Which existing function, registry or shared type does the plan widen, and what would have to exist for it not to? A needed seam beyond the card is a `QUESTION:` for the lead.
 The cheapest correction for each problem, edited in place in the plan at its supplied path.
 Make targeted card edits in `<data>/plan.md`: locate with `rg -n '^#### <id>'`,
 read only that card's line range, and edit within it.

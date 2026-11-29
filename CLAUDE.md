@@ -10,9 +10,10 @@ Honesty > Courage > Simplicity > Feedback > Communication.
 
 ## Rules that are ours, not the plugin's
 
-- **Shipped Python ≤ 4,000 lines; tests ≤ 2x shipped.** `python3 tests/scripts/ratchet.py`
-  measures both and is the sprint hook's wall. Nothing under `plugins/xp-plugin/` may
-  exist for this repo's benefit or name it, its caps, or any consuming project.
+- **Shipped Python ≤ 4,000 lines.** `python3 tests/scripts/ratchet.py` measures it and is
+  the sprint hook's wall. Tests follow the template's item 2 like any consumer, with no
+  line ratio. Nothing under `plugins/xp-plugin/` may exist for this repo's benefit or
+  name it, its caps, or any consuming project.
 - **A field failure is answered first by deleting a mechanism.** A card that adds one
   states why deletion cannot fix it. The plugin's growth from 774 to 13,486 lines came
   from fixing each problem with a gate; the cut that reversed it is docs/PLAN-v1.md.
