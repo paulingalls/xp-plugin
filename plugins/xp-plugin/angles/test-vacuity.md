@@ -17,7 +17,9 @@ every guard, assertion, validation and test this diff adds or changes:
 - For each test the range adds or changes, does another test already catch its
   defect? Name both tests and the shared defect.
 - Was an assertion, case or why-comment dropped, or a test compressed, to save
-  lines? Name the dropped check or comment, or the compression.
+  lines? Name the dropped check or comment, or the compression. A compression is
+  a finding even when every mutation still fails: the failure no longer names
+  which part broke.
 
 Report the check, the defect it claims to catch, and the mutation that leaves it
 green.
