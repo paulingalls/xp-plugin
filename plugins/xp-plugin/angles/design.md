@@ -18,4 +18,5 @@ For each thing the range added, who must change next time?
   that now breaks them.
 
 Trace the next-change cost to named code and a caller or path. Restrict `fix`
-findings to what the range added; route older shape to a card proposal.
+findings to what the range added. Older shape is `drop (older shape: <the card
+to propose>)`, for the lead to slate.
