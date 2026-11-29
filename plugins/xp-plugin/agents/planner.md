@@ -18,7 +18,7 @@ tools: Read, Grep, Glob, Bash, Write
 executor, red first, with no prose about why.
 
 - Per acceptance criterion: the smallest change that leaves each rule with one owner;
-  where the behaviour lives and what it must not import; and the test that goes red
+  where the behavior lives and what it must not import; and the test that goes red
   before it. A test that passes against a do-nothing implementation has no red.
 - The card's Acceptance, taken as given: the card was reviewed. A correction to
   it or to a premise the card gets wrong, as a proposal.
