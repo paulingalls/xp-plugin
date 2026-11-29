@@ -21,8 +21,8 @@ its lesson text names the code (file or routine). Reuse that code’s ledger les
 On a second distinct sprint sighting of the same code, propose a refactor milestone
 for .xp/milestones.md: Goal, code, one-command Measure (net lines added over a time window to that code and its split-off siblings by glob, or files changed together), supporting sightings.
 Agent rules belong in .xp/constraints.md or .xp/system.md, the project prompt files.
-An applied lesson sighted again calls for deletion or replacement. Put process
-friction in an Upstream block worded for the plugin tracker without personal material.
+A refactor-milestone lesson stays open until its Measure meets the target; meanwhile
+reuse it and cite the milestone, never a replacement. Other applied lessons sighted again call for deletion or replacement; put process friction in an Upstream block for the plugin tracker without personal material.
 With GitHub enabled, sightings/proposals and closing comments are published: name
 no people, emails, private paths, customer or user content in publishable text.
 Return only JSON:
