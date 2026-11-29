@@ -4,6 +4,23 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.18.0
+
+- Sprint design reviews trace the next-change cost of copied rules, specific
+  dependencies in general code, added jobs, coupled splits and structural tests.
+  Story reviewers ask whether a routine or shared type gained another job or
+  copied another module's rule.
+- Planners name where behavior lives and what it must not import, choosing the
+  smallest change that leaves each rule with one owner. Plan reviewers ask which
+  function, registry or shared type the plan widens.
+- Executors meet a line cap by moving out a responsibility that changes for its
+  own reason, or hand back a QUESTION when extraction cannot meet it.
+
+Release steps: existing consumers update `.xp/constraints.md` item 4 by hand
+from `plugins/xp-plugin/templates/constraints.md`: retain the small-file caps;
+meet them by moving out a second responsibility that changes for its own reason,
+never by cutting at a line count.
+
 ## v1.17.2
 
 - A retro seat may cite an open lesson by its issue number (#N); it counts as a sighting

@@ -27,3 +27,8 @@ Measure: python3 -c 'exec("import re, subprocess as s, sys, tempfile\nfrom pathl
 Reading: 2026-11-27, before migration, /Users/paulingalls/src/projects/xp-plugin: distance=7: 7 of 7 sibling projects without a lessons ledger, 0 lessons seen 3+ times with no applied change. No project diagnostics. The reading after the by-hand migration remains a release follow-up.
 Candidates: fixes the retros already ask for (sprint retro-fixes); a cross-project read of
 sibling ledgers for what the plugin itself should change.
+
+## Code is designed for the next change
+Goal: "Classic Uncle Bob stuff, straight out of XP" (Paul)
+Measure: python3 -c 'import subprocess as s; hubs={"divineruin":["apps/agent/combat_packet.py","apps/agent/session_data.py"],"legacy":["packages/db/src/queries/legacy-scoped.ts","apps/biographer/src/session/runtime.py","apps/mobile/src/lib/route-paths.ts","apps/mobile/src/lib/routes.ts","apps/mobile/src/lib/screen-ids.ts"]}; net={r:sum(int(a)-int(b) for a,b,*_ in (l.split("\t") for l in s.run(["git","-C","../"+r,"log","--since=6 weeks ago","--format=","--numstat","--",*p],capture_output=True,text=True,check=True).stdout.splitlines() if l.strip()) if a.isdigit() and b.isdigit()) for r,p in hubs.items()}; print(f"distance={sum(net.values()):+d} net lines added to named hubs in 6 weeks ("+", ".join(f"{r} {n:+d}" for r,n in net.items())+")")'
+Reading: 2026-11-28, project root: distance=+917 (divineruin +84, legacy +833); target flat or falling while features ship
