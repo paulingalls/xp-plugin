@@ -25,8 +25,8 @@ Check, in order of payoff:
    refusal return and guard condition. Use the handback's guard list as one input, never as the inventory.
    Fault-inject each listed test and guard once: revert the fix; re-run handback reds yourself.
    Drop each operand on its own, isolating each site; a red through input shared by two sites covers neither.
-   Write a table row per test and operand: its mutation and failing check (red), or why it needs none. A missing row is a finding.
-   A check green against a do-nothing implementation is vacuous; give the mutation that proves it.
+   Write a table: a row per test and operand (mutation and failing check (red), or why none); a row per AC clause (credited test, its setup step or assertion input made a no-op on a scratch copy, and result; still green is a finding).
+   A missing row is a finding. A check green against a do-nothing implementation is vacuous; give the mutation that proves it.
 2. Correctness: who writes, reads and clears each stored value; what each removed
    line guaranteed; callers of every changed contract; inverted conditions.
 3. Scope honesty: the card claims what the diff does, ACs met in spirit, and no
