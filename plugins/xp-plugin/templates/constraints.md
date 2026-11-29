@@ -15,8 +15,9 @@ copy: delete it.
    and only if its failure would be silent or corrupting.** No tests of tests,
    no meta-tests of gates, no proof that a check's corpus is non-empty. A loud
    failure needs no guard at all.
-4. **Small files: target 300 lines, hard cap 500, tests included.** Extract,
-   do not scroll.
+4. **Small files: target 300 lines, hard cap 500, tests included.** An agent
+   reads one file whole. Meet the cap by moving out a second responsibility that
+   changes for its own reason, never by cutting at a line count.
 5. **Comments carry only what a test or a name cannot**: the why, an external
    constraint, a rejected design. Restates the code or narrates history: delete.
 6. **Fail fast, fail loud.** Raise instead of returning None or empty; no

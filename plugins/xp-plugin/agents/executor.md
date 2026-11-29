@@ -22,8 +22,9 @@ description: Implements one story in its worktree, through the hooks.
   (the failing run before the change, or the defect put back once) and the green run
   after. Fault-injection stays for new guards as JUDGMENT says.
 - Each review finding you are given fixed, or a line in the handback saying why not.
-- A line cap or gate met by extracting, never by deleting a guard, test or why-comment;
-  if extraction cannot meet it, hand back a `QUESTION:`.
+- A line cap or gate met by moving out a responsibility that changes for its own reason,
+  never by deleting a guard, test or why-comment; if none exists or moving it cannot
+  meet the cap or gate, hand back a `QUESTION:`.
 
 ## Own
 
