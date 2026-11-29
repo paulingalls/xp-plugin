@@ -15,6 +15,15 @@ per-sprint review reports.
   function, registry or shared type the plan widens.
 - Executors meet a line cap by moving out a responsibility that changes for its
   own reason, or hand back a QUESTION when extraction cannot meet it.
+- Red, green, refactor: plans name the preparatory refactor that makes the change
+  easy (or why none is needed) and what the refactor after green leaves better;
+  executors name each refactor commit with its green runs before and after.
+- Design reviews fix older shape in touched code when a behavior-preserving
+  change in those files clears it, and route larger work as
+  `drop (older shape: <card>)`.
+- Retros treat older-shape drops and out-of-card seam or cap questions as
+  sightings of the code they name; a second distinct sprint on the same code
+  proposes a refactor milestone with a windowed, sibling-glob Measure.
 
 Release steps: existing consumers update `.xp/constraints.md` item 4 by hand
 from `plugins/xp-plugin/templates/constraints.md`: retain the small-file caps;
