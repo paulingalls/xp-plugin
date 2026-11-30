@@ -179,13 +179,7 @@ def run_shell(
     ) as proc:
         try:
             stdout, stderr = proc.communicate(timeout=timeout)
-        except subprocess.TimeoutExpired as exc:
-            kill_group(proc)
-            # A setsid descendant can escape the kill and keep capture pipes open.
-            with contextlib.suppress(subprocess.TimeoutExpired):
-                exc.output, exc.stderr = proc.communicate(timeout=5)
-            raise
-        except BaseException:
+        except BaseException:  # timeout and Ctrl-C: the new session left the tty's group
             kill_group(proc)
             raise
         return subprocess.CompletedProcess(argv, proc.returncode, stdout, stderr)
