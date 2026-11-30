@@ -7,7 +7,7 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
-from xpcore import config, shared
+from xpcore import config, launch, shared
 from xpcore.config import data_root, github_issues, refuse, repo_root, require_github_issues
 
 OUTPUT_CAP = 2_000
@@ -33,14 +33,7 @@ def _falsify(command: str) -> tuple[int, str]:
     if not command.strip():
         refuse("the falsifier is empty; pass a command whose exit code proves the claim")
     try:
-        proc = subprocess.run(
-            ["sh", "-c", command],
-            cwd=repo_root(),
-            capture_output=True,
-            text=True,
-            errors="replace",
-            timeout=TIMEOUT,
-        )
+        proc = launch.run_shell(command, repo_root(), TIMEOUT)
     except subprocess.TimeoutExpired:
         refuse(f"falsifier ran past {TIMEOUT}s; pass a narrower command")
     if proc.returncode in (126, 127):
