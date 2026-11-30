@@ -164,6 +164,12 @@ def cmd_sprint_review(args) -> int:
     for angle in angles:
         if angle.stem == "test-vacuity":
             written.append(review(angle))
+    if gitx.is_dirty(root):
+        refuse(
+            f"the angle reviewers left uncommitted changes in {root};"
+            f" inspect and commit or discard them (git -C {root} status),"
+            f" then run xp.py sprint review {args.id} again"
+        )
     findings = "\n\n".join(f"## {p.name}\n\n{p.read_text()}" for p in written)
     extra = f"You are on {branch} at {root}. Fix what these findings warrant and commit."
     handback, log_id = folder / f"handback-{n}.md", f"{branch}-fixer-{n}"

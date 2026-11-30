@@ -54,11 +54,12 @@ def test_review_finishes_concurrent_angles_before_test_vacuity(repo, monkeypatch
     with ThreadPoolExecutor(max_workers=1) as runner:
         result = runner.submit(xp.main, ["sprint", "review", "1"])
         try:
-            assert all(event.wait(5) for event in entered.values()), "angles ran serially"
+            all_entered = all(event.wait(5) for event in entered.values())
             early = vacuity.wait(0.2)
         finally:
             release.set()
         assert result.result(timeout=10) == 0
+    assert all_entered, "angles ran serially"
     assert not early, "test-vacuity started while read-only reviewers were held"
     assert observed == {"finished": True, "reports": True}
     assert sorted(calls) == sorted(
@@ -66,3 +67,29 @@ def test_review_finishes_concurrent_angles_before_test_vacuity(repo, monkeypatch
         + ["sprint-1-fixer-1"]
     )
     assert calls[-2:] == ["sprint-1-reviewer-1-test-vacuity", "sprint-1-fixer-1"]
+
+
+def test_review_refuses_angle_leftovers_before_fixer(repo, monkeypatch, capsys):
+    root, _ = repo
+    before = git(root, "rev-parse", "HEAD")
+    calls = []
+
+    def run_agent(role, prompt, cwd, log_id):
+        calls.append(role)
+        if log_id == "sprint-1-reviewer-1-test-vacuity":
+            (cwd / "changed.txt").write_text("unrestored mutation\n")
+        return subprocess.CompletedProcess([], 0, "finding\n", "")
+
+    monkeypatch.setattr(launch, "run_agent", run_agent)
+    with pytest.raises(SystemExit) as exit_:
+        xp.main(["sprint", "review", "1"])
+    assert exit_.value.code == 2
+    assert "fixer" not in calls
+    err = capsys.readouterr().err
+    assert f"the angle reviewers left uncommitted changes in {root}" in err
+    assert f"git -C {root} status" in err
+    assert "inspect and commit or discard" in err
+    assert "xp.py sprint review 1" in err
+    assert git(root, "rev-parse", "HEAD") == before
+    assert (root / "changed.txt").read_text() == "unrestored mutation\n"
+    assert git(root, "status", "--porcelain") == "M changed.txt"
