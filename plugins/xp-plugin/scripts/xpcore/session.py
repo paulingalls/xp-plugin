@@ -7,7 +7,7 @@ import time
 import traceback
 from pathlib import Path
 
-from xpcore import cards, config, gitx, records, retro, shared
+from xpcore import cards, config, gitx, launch, records, retro, shared
 from xpcore.config import data_root, github_issues, plugin_root, sprint_branch
 from xpcore.gitx import git
 
@@ -112,15 +112,7 @@ def print_milestones(run: bool = True) -> None:
         tree = f"{branch} @{sha or 'no commits'}" + (", dirty" if gitx.is_dirty(root) else "")
         started = time.monotonic()
         try:
-            proc = subprocess.run(
-                ["sh", "-c", command],
-                cwd=root,
-                stdin=subprocess.DEVNULL,
-                capture_output=True,
-                text=True,
-                errors="replace",
-                timeout=MEASURE_TIMEOUT,
-            )
+            proc = launch.run_shell(command, root, MEASURE_TIMEOUT, stdin=subprocess.DEVNULL)
             output = proc.stdout + " " + proc.stderr
             status = f"exit {proc.returncode}" if proc.returncode else ""
         except subprocess.TimeoutExpired as exc:

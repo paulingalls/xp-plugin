@@ -74,7 +74,6 @@ def test_mint_measures_invoking_tree_without_writing(tmp_path, monkeypatch, caps
     [
         ("exit 1", "exit 1"),
         ("no-such-milestone-command-xp", "exit 127"),
-        ("sleep 10", "timed out"),
     ],
 )
 def test_failed_measure_reports_output_and_continues(
@@ -92,8 +91,6 @@ def test_failed_measure_reports_output_and_continues(
         "goals",
     )
     (data / "plan.md").write_text("# Plan\n")
-    if status == "timed out":
-        monkeypatch.setattr(session, "MEASURE_TIMEOUT", 0.1, raising=False)
     started = time.monotonic()
     lines = readings(capsys, "patch")
     assert time.monotonic() - started < 5

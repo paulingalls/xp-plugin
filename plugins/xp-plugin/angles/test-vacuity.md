@@ -1,7 +1,10 @@
 # Angle: checks that cannot fail
 
-A check that cannot fail against the defect it names certifies a falsehood. For
-every guard, assertion, validation and test this diff adds or changes:
+A check that cannot fail against the defect it names certifies a falsehood.
+
+Run each mutation's check once, one at a time, in the foreground, with the narrowest command that reaches the test, never under `timeout`, `&`, xargs/parallel or a backgrounded loop; restore the code before the next mutation; a hang is a finding.
+
+For every guard, assertion, validation and test this diff adds or changes:
 
 - **Name the defect it catches**, put that defect back, and trace whether the
   check fires.
