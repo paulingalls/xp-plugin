@@ -156,11 +156,33 @@ def tee(lines: Iterable[str], log, out, harness: str, cwd: Path) -> dict | None:
 
 
 def kill_group(proc: subprocess.Popen) -> None:
-    """The whole session, not the leader: the agent's children hold the stdout pipe too."""
+    """The whole process group, not the leader: the agent's children hold the stdout pipe too."""
     try:
         os.killpg(proc.pid, signal.SIGKILL)
     except OSError:
         proc.kill()
+
+
+def run_shell(
+    command: str, cwd: Path, timeout: float, *, stdin=None
+) -> subprocess.CompletedProcess:
+    argv = ["sh", "-c", command]
+    with subprocess.Popen(
+        argv,
+        cwd=cwd,
+        stdin=stdin,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        errors="replace",
+        start_new_session=True,
+    ) as proc:
+        try:
+            stdout, stderr = proc.communicate(timeout=timeout)
+        except BaseException:  # timeout and Ctrl-C: the new session left the tty's group
+            kill_group(proc)
+            raise
+        return subprocess.CompletedProcess(argv, proc.returncode, stdout, stderr)
 
 
 def kill_live() -> None:
