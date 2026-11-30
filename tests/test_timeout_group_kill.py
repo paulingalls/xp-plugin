@@ -69,12 +69,12 @@ def process_tree(tmp_path):
                 os.kill(pid, signal.SIGKILL)
 
 
-@pytest.mark.parametrize("path", ["bug", "mint"])
+@pytest.mark.parametrize("path", ["bug", "mint", "interrupt"])
 def test_timeout_stops_descendants(tmp_path, monkeypatch, capsys, process_tree, path):
     root, data = make_project(tmp_path, monkeypatch, config="trunk: main\ngithub_issues: off\n")
     (data / "plan.md").write_text("# Plan\n")
     markers, command = process_tree
-    monkeypatch.setattr(records, "TIMEOUT", 1)
+    monkeypatch.setattr(records, "TIMEOUT", 60 if path == "interrupt" else 1)
     monkeypatch.setattr(session, "MEASURE_TIMEOUT", 1)
     if path == "mint":
         commit(
@@ -86,7 +86,31 @@ def test_timeout_stops_descendants(tmp_path, monkeypatch, capsys, process_tree, 
             "goals",
         )
     started = time.monotonic()
-    if path == "bug":
+    if path == "interrupt":
+
+        def interrupt(signum, frame):
+            raise KeyboardInterrupt
+
+        previous = signal.signal(signal.SIGALRM, interrupt)
+        try:
+            signal.setitimer(signal.ITIMER_REAL, 0.5)
+            with pytest.raises(KeyboardInterrupt):
+                xp.main(
+                    [
+                        "bug",
+                        "--claim",
+                        "descendants survive",
+                        "--falsifier",
+                        command,
+                        "--files",
+                        "a.py",
+                    ]
+                )
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, previous)
+        assert not (data / "work.md").exists()
+    elif path == "bug":
         with pytest.raises(SystemExit) as exc:
             xp.main(
                 ["bug", "--claim", "descendants survive", "--falsifier", command, "--files", "a.py"]
@@ -120,5 +144,5 @@ def test_timeout_stops_descendants(tmp_path, monkeypatch, capsys, process_tree, 
             break
         time.sleep(0.02)
     assert time.monotonic() < grandchild["expiry"]
-    assert not running(grandchild["pid"]), "grandchild survived timeout"
-    assert not running(worker["pid"]), "worker survived timeout"
+    assert not running(grandchild["pid"]), "grandchild survived cleanup"
+    assert not running(worker["pid"]), "worker survived cleanup"
