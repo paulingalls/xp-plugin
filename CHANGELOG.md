@@ -4,6 +4,19 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.19.1
+
+- Story reviewers and the test-vacuity angle run each mutation's check once, one
+  at a time, in the foreground, with the narrowest command that reaches the test,
+  never under `timeout`, `&`, xargs/parallel or a backgrounded loop, and record a
+  hang as a finding. A reviewer's loop of `timeout` test runs had orphaned test
+  workers until the machine panicked.
+- A falsifier (`xp.py bug|debt|resolve`) or Measure that runs past its timeout
+  is killed with its whole process group, so a test runner's workers no longer
+  outlive it. A descendant that starts its own session still escapes.
+
+Release steps: none.
+
 ## v1.19.0
 
 - Story reviewers write a row per AC clause naming its credited test, the setup
