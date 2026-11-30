@@ -232,9 +232,11 @@ Sprint review fetches origin and uses the merge base of HEAD with `origin/<trunk
 without origin it uses the merge base with local trunk. Dry-run fetches too and prints
 the same range.
 
-Sprint review is one angle reviewer per angle file, run in parallel; findings are merged;
-the fixer gets one pass on the sprint branch; the lead judges. The finder, verifier, closer
-and card-refresher stages do not exist.
+Sprint review runs one reviewer per angle file: the other angles run in parallel, then
+test-vacuity runs alone. Uncommitted angle changes refuse review before the fixer,
+naming the checkout and Git status command to inspect. Findings are merged; the fixer
+gets one pass on the sprint branch; the lead judges. The finder, verifier, closer and
+card-refresher stages do not exist.
 
 ## 9. Land
 

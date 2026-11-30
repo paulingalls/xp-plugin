@@ -4,6 +4,14 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.19.2
+
+- Sprint review runs the test-vacuity angle alone, after the other angles, so no
+  reviewer reads code it is mutating. Review refuses before the fixer when an
+  angle reviewer leaves the checkout dirty (#295).
+
+Release steps: none.
+
 ## v1.19.1
 
 - Story reviewers and the test-vacuity angle run each mutation's check once, one
