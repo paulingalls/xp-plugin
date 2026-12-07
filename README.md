@@ -1,23 +1,75 @@
-# xp-plugin
+```
+╔═════════════════════════════════════════════════════════════════════════════════════╗
+║                                                                                     ║
+║    ██   ██  ██████           ██████   ██       ██    ██   ██████   ██  ███    ██    ║
+║     ██ ██   ██   ██          ██   ██  ██       ██    ██  ██        ██  ████   ██    ║
+║      ███    ██████   █████   ██████   ██       ██    ██  ██   ███  ██  ██ ██  ██    ║
+║     ██ ██   ██               ██       ██       ██    ██  ██    ██  ██  ██  ██ ██    ║
+║    ██   ██  ██               ██       ███████   ██████    ██████   ██  ██   ████    ║
+║                                                                                     ║
+╟─────────────────────────────────────────────────────────────────────────────────────╢
+║                        extreme programming for coding agents                        ║
+║                          plan → review → do → review → land                         ║
+╚═════════════════════════════════════════════════════════════════════════════════════╝
+```
 
-_Extreme Programming for coding agents, Claude Code and Codex._
+**Your agent writes the code. A different model, with none of its context, tells it what it got wrong.**
 
-xp-plugin gives a coding agent an XP process with a light touch. A card describes the
-outcome, an agent implements it in its own worktree, and Git holds the work. Fresh-context
-agents review the plan before code and the diff after it. The project's own git hooks run
-its tests, and the plugin runs only a card's Acceptance command and the release suite.
-Everything else is the agent's judgment, guided by [VALUES](plugins/xp-plugin/VALUES.md),
-[JUDGMENT](plugins/xp-plugin/JUDGMENT.md) and the project's constraints.
+xp-plugin runs Claude Code and Codex as an Extreme Programming team. A card names an
+outcome and the command that proves it. A planner plans it, and a fresh agent attacks the
+plan before any code exists. An executor builds it in its own git worktree, and a
+reviewer, ideally from another model family, attacks the diff before it lands. Your git
+hooks run your tests, the card's Acceptance line proves the outcome, and everything else
+is judgment, guided by five [values](plugins/xp-plugin/VALUES.md) rather than a wall of gates.
+
+- **Cross-family review.** Any seat runs on either harness, so Codex can build what Claude
+  reviews, and the reverse. A reviewer that shares the author's priors agrees with it for
+  the same reasons.
+- **Proof, not promises.** A card lands only when its Acceptance command passes on the
+  trial-merged tree, or the lead records why it skipped the run. A bug is filed with a
+  command that fails and resolved with one that passes.
+- **Built by itself.** This repository is developed under the plugin it ships. Its
+  sprints, cross-family reviews and retros are the plugin's own; the
+  [changelog](CHANGELOG.md) records each release they produced.
+- **Small on purpose.** Under 4,000 lines of stdlib-only Python, held there by a ratchet.
+  It reached 13,486 lines by answering each failure with a new gate; v1 cut it back by
+  deleting mechanisms instead ([the plan](docs/PLAN-v1.md)).
+
+## How it works
+
+Every scope runs the same loop: plan, review the plan, do, review the diff, land.
+
+| Scope | Plan | Do | Diff reviewed | Lands on |
+|---|---|---|---|---|
+| story | one card | executor in a worktree | story branch since fork | sprint branch |
+| sprint | the slate | its stories | sprint branch since trunk | trunk, tagged |
+| free | one card | executor in a worktree | branch since trunk | trunk, patch tag |
+
+You, or your lead agent, judge every finding: fix it, drop it with a reason, or file debt.
+A sprint review sends one fresh reviewer per angle over the whole sprint
+([design](plugins/xp-plugin/angles/design.md), [security](plugins/xp-plugin/angles/security.md),
+[state and lifecycle](plugins/xp-plugin/angles/state-lifecycle.md), and
+[test vacuity](plugins/xp-plugin/angles/test-vacuity.md), which mutates code to find checks
+that cannot fail and runs alone after the others), then one fix pass. After the release
+merges, a retro agent files the lessons it proposes, and closing those issues feeds the
+next retro.
+
+The plugin installs a single SessionStart hook. It injects the
+[values](plugins/xp-plugin/VALUES.md), [judgment](plugins/xp-plugin/JUDGMENT.md),
+[process](plugins/xp-plugin/PROCESS.md) and your project's constraints, and prints the
+`recover` command that restores state from disk.
 
 ## Install
 
-Requires Python 3.11+ and git. Release PRs use an authenticated `gh` CLI
-(`gh auth login`). Issue features require `gh` and
-[gitleaks](https://github.com/gitleaks/gitleaks) only with `github_issues: on`;
-otherwise bug/debt records stay local. Scaffolded secret-scanning git hooks require gitleaks independently.
-[lefthook](https://github.com/evilmartians/lefthook) is optional; without it, setup
-writes plain `.githooks/`. Install the plugin for the harness you lead from; a
-harness that only runs agents needs its binary on PATH.
+Requires Python 3.11+ and git, on macOS or Linux. Release PRs use an authenticated `gh`
+CLI (`gh auth login`). GitHub issue features need `gh` and
+[gitleaks](https://github.com/gitleaks/gitleaks) only with `github_issues: on`; otherwise
+bug and debt records stay local. The scaffolded secret-scanning git hooks need gitleaks
+on their own. [lefthook](https://github.com/evilmartians/lefthook) is optional; without
+it, setup writes plain `.githooks/`.
+
+Install the plugin for the harness you lead from. A harness that only runs agents needs
+only its binary on PATH.
 
 ```bash
 # Claude Code
@@ -29,90 +81,100 @@ codex plugin marketplace add paulingalls/xp-plugin
 codex plugin add xp-plugin@xp-plugin
 ```
 
+In Codex, approve the plugin's hooks with `/hooks`; see [Codex notes](#codex-notes).
+
+### Updating
+
+```bash
+# Claude Code
+claude plugin marketplace update xp-plugin
+claude plugin update xp-plugin@xp-plugin
+
+# Codex
+codex plugin marketplace upgrade xp-plugin
+codex plugin add xp-plugin@xp-plugin
+```
+
+Restart to load the update. In Codex, approve the hooks again. Coming from 0.x, or from
+local records before 1.7.0? See [docs/UPGRADING.md](docs/UPGRADING.md).
+
 ## Set up a repository
 
 Run `/xp-setup`, or `xp.py setup` directly. The session banner prints the absolute path
-to `xp.py`. Setup writes `.xp/config.yml`, `.xp/constraints.md`, `.xp/system.md`, `.xp/milestones.md`, the git
-hooks and an empty plan, and refuses if `.xp/` already exists. Then fill in:
+to `xp.py`. Setup writes `.xp/config.yml`, `.xp/constraints.md`, `.xp/system.md`,
+`.xp/milestones.md`, the git hooks and an empty plan, and refuses if `.xp/` already
+exists. Then fill in:
 
 - **Every `EDIT-ME` in the hooks.** pre-commit runs lint and quick tests in under a minute.
   pre-push runs the broader tests. The `sprint` hook is the release suite. `nightly` is
   optional and wired to your own scheduler. Test commands live only here.
-- **`.xp/milestones.md`.** Fill goals in the user's words and runnable Measures.
-  For an existing `.xp/`, copy the plugin's `templates/milestones.md` there first.
-- **`.xp/config.yml`.** Set `versioning`, `version_files` if it is on or notes, and `roles` (below).
-  Set `github_issues: on` to share bug/debt records and publish cards as issues.
+- **`.xp/milestones.md`.** Goals in the user's words, each with a runnable Measure.
+  `recover` runs them at the start of every session. For an existing `.xp/`, copy the
+  plugin's `templates/milestones.md` there first.
+- **`.xp/config.yml`.** Choose `versioning`, the `roles`, and whether to use GitHub
+  issues; see [Configuration](#configuration).
 - **`.xp/system.md`.** Describe the product, especially Surfaces & acceptance.
-- **`.xp/constraints.md`.** Keep the project's rules, which reviewers cite. Cap the entire
+- **`.xp/constraints.md`.** The project's rules, which reviewers cite. Cap the entire
   UTF-8 file at 4,000 bytes to fit Codex's 10,000-byte SessionStart hook limit.
 
-## Upgrading from 0.x
+## Roles
 
-1. Finish in-flight work on 0.36.x before installing v1; no state migrates. Edit the
-   existing `.xp/` in place: setup is for fresh repositories and refuses an existing one.
-2. Update each installed harness:
+Each seat in `roles:` is `harness/model[/effort]`, with harness `claude` or `codex`. A
+card's `Executor:` line overrides `roles.executor` for that card. Each seat has its own
+charter under [`agents/`](plugins/xp-plugin/agents).
 
-   ```bash
-   # Claude Code
-   claude plugin marketplace update xp-plugin
-   claude plugin update xp-plugin@xp-plugin
+| Seat | Does | Unset |
+|---|---|---|
+| `lead` | Drives the session: writes cards and slates, judges every finding, lands | required |
+| `planner` | Plans one multi-file story before it runs | required |
+| `executor` | Implements one story in its worktree, through the hooks | required |
+| `reviewer` | Adversarial review of one story's diff | required |
+| `plan-reviewer` | Reviews one card and its plan before execution | uses `reviewer` |
+| `slate-reviewer` | Reviews the sprint slate before the sprint opens | uses `plan-reviewer` |
+| `angle-reviewer` | Reviews the whole sprint under one angle | uses `reviewer` |
+| `fixer` | Fixes the merged sprint-review findings | uses `executor` |
+| `retro` | Post-release sprint retrospective | uses `reviewer` |
+| `angle-triage` | Opt-in, security angle only: an exact `CLEAR` first line stands as the security review and skips its reviewer; any other answer launches the reviewer with the triage's sites | full review |
 
-   # Codex
-   codex plugin marketplace upgrade xp-plugin
-   codex plugin add xp-plugin@xp-plugin
-   ```
+Pick a reviewer from a different model family than the executor. Three common layouts:
 
-   Restart to load the update. In Codex, re-approve plugin hooks with `/hooks`.
-3. Edit `.xp/config.yml` against [Configuration](#configuration) and the
-   [config template](plugins/xp-plugin/templates/config.yml). Explicitly choose
-   `versioning: on`, `off` or `notes`; with `on` or `notes`, set `version_files` and
-   add a `CHANGELOG.md`
-   whose first `## ` heading names the current version if the project has none. Remove `tests`, `sprint_cap`,
-   `release`, `preflight`, `constraints_chars_cap`, `profile_target`,
-   `teardown_timeout` and `review`: unused keys are silently ignored. Remove the `finder`,
-   `verifier` and `closer` seats; `angle-reviewer` replaces the sprint review seats and
-   falls back to `reviewer`. Keep the required seats; Configuration lists the optional ones.
-   Keep `lifecycle_command` as a shell line (v0.36 ran an argv). Move `.xp/system.md`'s
-   Worktree bootstrap and teardown commands into `worktree_setup` and `worktree_teardown`;
-   remove those labelled lines from system.md.
-4. Move test commands into the project's existing hooks: quick checks at pre-commit,
-   broader checks at pre-push, the release suite at `sprint`, optional expensive checks at
-   nightly. Move the old `preflight` command to the start of the `sprint` hook. Add lefthook `sprint:` or an executable `.githooks/sprint`, according to the
-   existing routing. Adapt the [lefthook template](plugins/xp-plugin/templates/lefthook.yml)
-   or [plain sprint hook](plugins/xp-plugin/templates/githooks-sprint); preserve existing hooks.
-   Delete hook steps that read a removed key (`tests`, `constraints_chars_cap`) or call a
-   0.x plugin script: with the key gone they refuse every commit.
-   If the hooks scan no secrets, adopt the template's gitleaks jobs (pre-commit,
-   pre-merge-commit, pre-push); setup adds them only to new repositories.
-5. Convert open cards from `Verify:` to `Acceptance:`; retire cards about removed 0.x
-   machinery. Preserve applicable acceptance obligations. Re-file each open 0.x bug or debt
-   with `xp.py bug` / `xp.py debt` (falsifier included), or drop it with a reason: v1 reads
-   only its own record headings, so 0.x records remain in `<data>/work.md` as history and
-   never appear as open in `xp.py recover`.
-6. Apply the [constraints template](plugins/xp-plugin/templates/constraints.md) items to
-   the project's constraints.
-7. Rewrite the project's own agent instructions (CLAUDE.md, AGENTS.md, process notes) that
-   name 0.x commands such as `spawn.py`, `close.py` or `Verify:`. Agents read them every
-   session, and they outrank what they remember of the plugin.
+**Claude only** (the template's default):
 
-## The cycle
+```yaml
+roles:
+  lead: claude/opus
+  planner: claude/sonnet
+  executor: claude/sonnet
+  reviewer: claude/opus
+```
 
-Every scope runs plan, review the plan, do, review the diff, land.
+**Codex only**, with the lead in Codex (see [Codex notes](#codex-notes)). One family
+cannot give cross-family review; a different model or higher effort for review is the
+nearest substitute.
 
-| Scope | Plan | Do | Diff reviewed | Lands on |
-|---|---|---|---|---|
-| story | one card | executor in a worktree | story branch since fork | sprint branch |
-| sprint | the slate | its stories | sprint branch since trunk | trunk, tagged |
-| free | one card | executor in a worktree | branch since trunk | trunk, patch tag |
+```yaml
+roles:
+  lead: codex/<model>/high
+  planner: codex/<model>/high
+  executor: codex/<model>/medium
+  reviewer: codex/<other-model>/high
+```
 
-The lead judges every finding: fix it, drop it with a reason, or file debt. `/create-sprint` and
-`/sprint-close` guide sprint work; story and free commands print their closing steps.
+**Mixed**: this repository's own seats. Codex writes, Claude judges what Codex wrote, and
+Codex reviews the plans Claude would otherwise share priors with.
 
-Merge a PR any way your host allows. Merge commits are preferred, because post-merge then
-finds the merge commit in fetched `origin/<trunk>`. Squash and rebase merges use the
-fetched tip instead, which may include later work; post-merge names that fallback.
-Without origin, post-merge uses local trunk. With `versioning: on`, tags stay local
-until you push them.
+```yaml
+roles:
+  lead: claude/claude-opus-5-5
+  planner: codex/gpt-6.1-sol/high
+  executor: codex/gpt-6.1-sol/medium
+  reviewer: claude/claude-opus-5-5/medium
+  plan-reviewer: claude/claude-opus-5-5/high
+  slate-reviewer: codex/gpt-6.1-sol/high
+  angle-reviewer: claude/claude-opus-5-5
+  angle-triage: claude/claude-haiku-5-5
+  fixer: codex/gpt-6.1-sol/medium
+```
 
 ## Commands
 
@@ -124,18 +186,19 @@ xp.py sprint plan <id>          fresh review of the slate
 xp.py sprint open <id>          on branch sprint-<id> (e.g. sprint-auth-cleanup), cut from trunk by you
 xp.py sprint review <id>        one reviewer per angle over the sprint, one fix pass
 xp.py sprint land <id> [--tested-by REASON]  version check, trial merge, sprint hook, PR
-xp.py sprint post-merge <id> [--tested-by REASON]  release the fetched PR merge
+xp.py sprint post-merge <id> [--tested-by REASON]  release the fetched PR merge, then run the retro
 xp.py story <id>                plan, plan review, execute, review; only missing stages
 xp.py story review <id>         one more diff review
 xp.py story land <id> [--tested-by REASON]   trial merge, Acceptance on the merged tree, merge
 xp.py free <slug>               mint the card; run again to walk it as a story cut from trunk
 xp.py free land <slug> [--tested-by REASON]  PR against trunk
 xp.py free post-merge <slug> [--tested-by REASON]  release the fetched PR merge; close the patch
-xp.py card publish <id>          publish or update a shared card issue (opt-in)
-xp.py card claim <N>             claim a card issue in this clone (opt-in)
-xp.py bug | debt                 file local records, or GitHub issues with github_issues: on
+xp.py retro <id>                retry a released sprint's retro
+xp.py card publish <id>         publish or update a shared card issue (opt-in)
+xp.py card claim <N>            claim a card issue in this clone (opt-in)
+xp.py bug | debt                file local records, or GitHub issues with github_issues: on
 xp.py resolve --ref 224 --falsifier "..."    close an issue (opt-in) or local ID with a green falsifier
-xp.py note "..."                 append a local note
+xp.py note "..."                append a local note
 ```
 
 The three land commands accept `--tested-by "<reason>"` with nonblank evidence to
@@ -180,6 +243,7 @@ Status is `planned`, `in-progress`, `done` or `retired`; free cards use the id `
 Acceptance is one shell line, run from the repo root, that executes the ACs; Gherkin is
 recommended. Falsifiers are shell lines too, run once when a record is filed or resolved.
 
+
 ## Configuration
 
 | Key | Meaning |
@@ -193,7 +257,7 @@ recommended. Falsifiers are shell lines too, run once when a record is filed or 
 | `lifecycle_command` | Optional shell line with two appended, shell-quoted arguments: event and id. `sprint-open <id>` runs in the invoking repo root before recording the open sprint; `story-close <card-id>` in the story worktree after green Acceptance and before merge; `sprint-close <id>` in the invoking repo root during post-merge before the tag/release record. Nonzero refuses the guarded step. Free patches emit no lifecycle events |
 | `debt_budget` | Maximum share of a sprint spent on debt |
 | `codex_sandbox` | Sandbox for Codex agents: `danger-full-access` (default) or `workspace-write` |
-| `roles` | Seats, each `harness/model[/effort]`. Required: `lead`, `planner`, `executor`, `reviewer`; pick a reviewer from a different model family than the executor. Optional, falling back to their family when unset: `plan-reviewer` (one card's plan; falls back to `reviewer`), `slate-reviewer` (the slate; falls back to `plan-reviewer`), `angle-reviewer` (sprint review; falls back to `reviewer`), `fixer` (the sprint fix pass; falls back to `executor`). Opt-in with no fallback: `angle-triage` (security angle only; an exact `CLEAR` first line becomes the security review and skips its reviewer, any other answer launches it with the triage's sites and the full range map). Each is its own charter under `agents/` |
+| `roles` | The seats; see [Roles](#roles) |
 
 Project commands run with `sh -c`; unset or empty keys disable them. Configuration comes
 from the invoking checkout. Output streams live and logs stay under `<data>/logs/`.
@@ -255,15 +319,6 @@ A judged read's committed record can be evidence:
 If an issue update fails, the release is already recorded: run the exact remaining
 gh commands printed by the refusal. Post-merge cannot rerun after release.
 
-## Migrating issue records to 1.7.0
-
-Projects that file records as issues set `github_issues: on` in `.xp/config.yml`.
-Unset or off keeps new bug/debt records local and makes recover entirely local.
-Numeric refs require the opt-in; nonnumeric refs resolve local records, including
-older IDs. Existing issue pointers still receive post-merge updates when off.
-To share an older local record, file it again after opting in, then resolve its
-old ID with a green falsifier pointing at the new issue.
-
 ## Codex notes
 
 - **Trust the hooks first.** Codex skips unapproved plugin hooks silently. Approve them
@@ -274,3 +329,7 @@ old ID with a green falsifier pointing at the new issue.
 - **Spawned Codex agents run with `danger-full-access` by default.** Setting
   `codex_sandbox: workspace-write` confines them, and also blocks nested `codex exec`,
   Docker and loopback networking inside them.
+
+## License
+
+[MIT](LICENSE)
