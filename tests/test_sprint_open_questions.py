@@ -18,7 +18,7 @@ def test_open_refuses_slate_questions_then_resumes(tmp_path, monkeypatch, capsys
     ]
     # Field reviewers mostly write a bare marker with the question as the next paragraph.
     bare = "QUESTION:\n\n**story-001.** Which inviter\nbecomes sponsor?"
-    colonless = "- QUESTION\n\nWhich source owns the Measure?"
+    colonless = "- **QUESTION**\n\nWhich source owns the Measure?"
     prose = "The prose mentions QUESTION without asking one.\nQUESTIONABLE is not a question.\n"
     review.write_text("\n".join(questions) + "\n" + bare + "\n\n" + colonless + "\n\n" + prose)
     git(root, "switch", "-qc", "sprint-questions", "main")
