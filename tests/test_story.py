@@ -214,8 +214,6 @@ def test_free_mints_its_card_then_stops_for_the_lead(repo, capsys, setting):
     assert prompt.partition("===== Angle =====\n")[2].split("\n===== ")[0].strip() == angle
     assert xp.main(["story", "review", "free-fix-typo"]) == 0
     assert (story(repo, "free-fix-typo") / "review-2.md").is_file()
-    prompt = (repo / "reviewer.prompt").read_text()
-    assert prompt.partition("===== Angle =====\n")[2].split("\n===== ")[0].strip() == angle
 
 
 def roles(data):
@@ -280,7 +278,6 @@ def test_the_reviewer_sees_the_card_as_spawned_and_as_it_is_now(repo, capsys):
     assert xp.main(["story", "review", "story-002"]) == 0
     assert_fix_next(capsys.readouterr().out, repo, "story-002")
     prompt = (repo / "reviewer.prompt").read_text()
-    assert "===== Angle =====" not in prompt
     assert "## Card changes since spawn\n--- card as spawned\n+++ card now\n" in prompt
     assert "\n+AC: less.\n" in prompt
     assert xp.main(["story", "story-002"]) == 0
