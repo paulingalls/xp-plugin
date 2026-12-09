@@ -24,5 +24,9 @@ For every guard, assertion, validation and test this diff adds or changes:
   a finding even when every mutation still fails: the failure no longer names
   which part broke.
 
+For each AC clause, record its credited test, make its setup step or assertion
+input a no-op on a scratch copy, and report a still-green result as a finding.
+Restore each mutation before the next.
+
 Report the check, the defect it claims to catch, and the mutation that leaves it
 green.
