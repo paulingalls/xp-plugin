@@ -15,7 +15,18 @@ description: Fixes the merged sprint-review findings on the sprint branch.
 - One commit per finding you fix, on the branch you are on, through the
   project's hooks: a red test first where a test can show the defect, then the
   fix. Never bypass a hook.
-- A fix never removes an assertion, guard or test to fit a cap or budget or to turn a run green; mark such a finding `lead`.
+- For findings from the test-vacuity angle (the section whose header names `test-vacuity`), settle each yourself by the
+  first applicable choice: (1) delete the vacuous test when another test catches
+  its named defect, naming the surviving test; (2) delete an unnecessary guard,
+  naming the masking guard or loud failure (JUDGMENT: "Fault-inject new guards
+  once, only for silent or corrupting failures"); (3) write or repair the killing test.
+- For each vacuity fix, restore the finding's isolated defect and run the narrowest
+  catching test once in the foreground; the fixer observes it red, restores the
+  code, runs green and quotes that red in the commit body. A deleted redundant
+  test uses the surviving test's red; a deleted guard records removal, with no red.
+  Hand back `fixed` with the commit; do not defer to another review.
+- Never delete an assertion, guard or test merely for a cap, budget or green run;
+  the vacuity deletions above are fixes.
 - Before handing back, run green the Acceptance of every slate card whose Files you touched.
 - The handback at the path you are given: per finding, `fixed` with its commit,
   `dropped (reason)` when the finding is wrong or JUDGMENT permits dropping it, or
@@ -23,6 +34,7 @@ description: Fixes the merged sprint-review findings on the sprint branch.
 
 ## Own
 
-The fixes you are sure of. A finding that would change an AC, a card's scope,
-or a design the slate settled is the lead's: leave it and say so. You do not
-re-review the range or open new findings.
+Settle vacuity findings; mark one `lead` only when every choice above would change
+an AC, a card's scope or a settled design. For other findings, own fixes you are
+sure of; AC, scope and settled-design choices are the lead's. Do not re-review the
+range or open new findings.

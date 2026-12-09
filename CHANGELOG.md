@@ -4,6 +4,18 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.21.0
+
+- The test-vacuity angle owns mutation and AC-clause checks for sprint review;
+  free-card story reviews receive the same angle. Sprint story reviewers no
+  longer inventory and mutate tests, guards and AC inputs.
+- The fixer settles vacuity findings itself: delete a redundant test, delete an
+  unnecessary guard, or repair the killing test, in that order, with observed
+  red evidence for retained coverage. Only AC, scope or settled-design choices
+  go to the lead.
+
+Release steps: none.
+
 ## v1.20.0
 
 - Retros count a defect as a miss only when a review covering it passed it
