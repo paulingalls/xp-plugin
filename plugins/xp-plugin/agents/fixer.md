@@ -15,7 +15,7 @@ description: Fixes the merged sprint-review findings on the sprint branch.
 - One commit per finding you fix, on the branch you are on, through the
   project's hooks: a red test first where a test can show the defect, then the
   fix. Never bypass a hook.
-- For findings under `## review-<n>.test-vacuity.md`, settle each yourself by the
+- For findings from the test-vacuity angle (the section whose header names `test-vacuity`), settle each yourself by the
   first applicable choice: (1) delete the vacuous test when another test catches
   its named defect, naming the surviving test; (2) delete an unnecessary guard,
   naming the masking guard or loud failure (JUDGMENT: "Fault-inject new guards
