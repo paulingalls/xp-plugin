@@ -215,8 +215,9 @@ harnesses. constraints.md and system.md are passed in the bundle too.
   title, Executor, anything a `QUESTION:` raised.
 - **reviewer** reads a story's commit range, the card as spawned and now, and the handback;
   produces `review-N.md` with findings as fix / drop-with-reason / debt-with-both-bars; owns
-  independent adversarial pressure, including fault-injecting any new guard. May commit
-  fixes it is sure of, on the story branch, through the hooks. Reserved to the lead:
+  independent adversarial pressure, applying the supplied test-vacuity angle for free
+  cards. Sprint vacuity belongs to the angle reviewer. May commit fixes it is sure of,
+  on the story branch, through the hooks. Reserved to the lead:
   anything it is not sure of.
 - **slate reviewer** reads every card in a sprint's slate; produces findings and edits the
   cards in place; owns the slate's coherence: one outcome per card, true premises, size,
@@ -225,8 +226,9 @@ harnesses. constraints.md and system.md are passed in the bundle too.
   handbacks as context; produces findings at the seams between stories; commits nothing.
   Seat falls back to reviewer.
 - **fixer** reads the merged angle findings; produces one commit per fix on the sprint
-  branch and a handback naming each finding fixed, dropped or left to the lead; owns only
-  the fixes it is sure of. Seat falls back to executor.
+  branch and a handback naming each finding fixed, dropped or left to the lead; settles
+  test-vacuity findings under its charter's ordered fixes and lead reservation. Owns
+  other fixes it is sure of. Seat falls back to executor.
 
 Sprint review fetches origin and uses the merge base of HEAD with `origin/<trunk>`;
 without origin it uses the merge base with local trunk. Dry-run fetches too and prints

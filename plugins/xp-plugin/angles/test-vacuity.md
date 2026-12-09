@@ -8,6 +8,8 @@ For every guard, assertion, validation and test this diff adds or changes:
 
 - **Name the defect it catches**, put that defect back, and trace whether the
   check fires.
+- **Drop each operand of a guard on its own**, isolating each site; a red
+  through input shared by two sites covers neither.
 - **Would it pass against a do-nothing implementation?** Give the mutation.
 - **Does it construct the condition it claims**, or observe ambient state: a grep
   for an identifier, a value the fixture itself just set?
@@ -23,6 +25,10 @@ For every guard, assertion, validation and test this diff adds or changes:
   lines? Name the dropped check or comment, or the compression. A compression is
   a finding even when every mutation still fails: the failure no longer names
   which part broke.
+
+For each AC clause, record its credited test, make its setup step or assertion
+input a no-op on a scratch copy, and report a still-green result as a finding.
+Restore each mutation before the next.
 
 Report the check, the defect it claims to catch, and the mutation that leaves it
 green.

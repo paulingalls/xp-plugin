@@ -201,6 +201,9 @@ def review_round(card: cards.Card, sdir: Path, wt: Path, base: str) -> Path:
         card=card,
         plan=_read(sdir / "plan.md"),
         extra=extra,
+        angle=(config.plugin_root() / "angles" / "test-vacuity.md").read_text()
+        if card.id.startswith("free-")
+        else "",
         paths=paths(card, FINDINGS_PATH=review),
     )
     run("reviewer", card, text, wt, log_id)

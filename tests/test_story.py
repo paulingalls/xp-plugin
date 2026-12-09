@@ -4,6 +4,7 @@ import sys
 
 import pytest
 import xp
+from xpcore import config
 
 FAKE = """\
 import json, os, re, subprocess, sys
@@ -179,10 +180,10 @@ def test_dry_run_names_stages_and_touches_nothing(repo, capsys):
 
 @pytest.mark.parametrize("setting", ["on", "off"])
 def test_free_mints_its_card_then_stops_for_the_lead(repo, capsys, setting):
-    config = repo.parent / "repo" / ".xp/config.yml"
-    config.write_text(config.read_text() + f"github_issues: {setting}\n")
-    git("add", "-A", cwd=config.parent.parent)
-    git("commit", "-qm", "configure issues", cwd=config.parent.parent)
+    config_path = repo.parent / "repo" / ".xp/config.yml"
+    config_path.write_text(config_path.read_text() + f"github_issues: {setting}\n")
+    git("add", "-A", cwd=config_path.parent.parent)
+    git("commit", "-qm", "configure issues", cwd=config_path.parent.parent)
     assert xp.main(["free", "fix-typo"]) == 0
     plan = (repo / "plan.md").read_text()
     assert plan.endswith("## Free\n\n#### free-fix-typo — fix-typo   [planned]\n")
@@ -208,6 +209,13 @@ def test_free_mints_its_card_then_stops_for_the_lead(repo, capsys, setting):
     assert git("branch", "--show-current", cwd=wt).stdout.strip() == "free-fix-typo"
     assert git("log", "--format=%s", "main..HEAD", cwd=wt).stdout.split() == ["feat"]
     assert (story(repo, "free-fix-typo") / "review-1.md").is_file()
+    angle = (config.plugin_root() / "angles" / "test-vacuity.md").read_text().strip()
+    prompt = (repo / "reviewer.prompt").read_text()
+    assert prompt.partition("===== Angle =====\n")[2].split("\n===== ")[0].strip() == angle
+    assert xp.main(["story", "review", "free-fix-typo"]) == 0
+    assert (story(repo, "free-fix-typo") / "review-2.md").is_file()
+    prompt = (repo / "reviewer.prompt").read_text()
+    assert prompt.partition("===== Angle =====\n")[2].split("\n===== ")[0].strip() == angle
 
 
 def roles(data):
@@ -261,6 +269,7 @@ def test_the_reviewer_sees_the_card_as_spawned_and_as_it_is_now(repo, capsys):
     spawned = (story(repo, "story-002") / "card.md").read_text()
     assert spawned.startswith("#### story-002 — One file   [in-progress]\nFiles: a.py")
     prompt = (repo / "reviewer.prompt").read_text()
+    assert "===== Angle =====" not in prompt
     assert "## Card changes since spawn\n(none)" in prompt
     # A map and the command, not the hunks: the reviewer pulls the diff per file itself.
     assert "### Files\n" in prompt and " feature.txt " in prompt and "`git diff " in prompt
@@ -271,6 +280,7 @@ def test_the_reviewer_sees_the_card_as_spawned_and_as_it_is_now(repo, capsys):
     assert xp.main(["story", "review", "story-002"]) == 0
     assert_fix_next(capsys.readouterr().out, repo, "story-002")
     prompt = (repo / "reviewer.prompt").read_text()
+    assert "===== Angle =====" not in prompt
     assert "## Card changes since spawn\n--- card as spawned\n+++ card now\n" in prompt
     assert "\n+AC: less.\n" in prompt
     assert xp.main(["story", "story-002"]) == 0
