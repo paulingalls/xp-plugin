@@ -4,6 +4,14 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.19.3
+
+- Answered rulings such as "- QUESTION answered: keep the Measure" no longer
+  block sprint open or the story walk; explicit question markers still block,
+  including standalone markers without a colon (#299).
+
+Release steps: none.
+
 ## v1.19.2
 
 - Sprint review runs the test-vacuity angle alone, after the other angles, so no

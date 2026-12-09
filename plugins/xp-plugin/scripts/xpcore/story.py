@@ -9,7 +9,7 @@ from xpcore.config import fail
 
 REVIEW = re.compile(r"review-(\d+)\.md")
 SLUG = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
-QUESTION = re.compile(r"\W*QUESTION\b")
+QUESTION = re.compile(r"\W*QUESTION(?:\s*\(lead\))?\W*(?::|$)")
 REVIEWED = re.compile(r"^reviewed: ([0-9a-f]{40})\s*$", re.M)
 
 

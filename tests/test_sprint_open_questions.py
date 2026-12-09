@@ -18,8 +18,9 @@ def test_open_refuses_slate_questions_then_resumes(tmp_path, monkeypatch, capsys
     ]
     # Field reviewers mostly write a bare marker with the question as the next paragraph.
     bare = "QUESTION:\n\n**story-001.** Which inviter\nbecomes sponsor?"
+    colonless = "- **QUESTION**\n\nWhich source owns the Measure?"
     prose = "The prose mentions QUESTION without asking one.\nQUESTIONABLE is not a question.\n"
-    review.write_text("\n".join(questions) + "\n" + bare + "\n\n" + prose)
+    review.write_text("\n".join(questions) + "\n" + bare + "\n\n" + colonless + "\n\n" + prose)
     git(root, "switch", "-qc", "sprint-questions", "main")
     original_slate, original_review = slate.read_bytes(), review.read_bytes()
     record = data / "sprint_branch"
@@ -33,6 +34,7 @@ def test_open_refuses_slate_questions_then_resumes(tmp_path, monkeypatch, capsys
         for question in questions:
             assert question in err
         assert "QUESTION: **story-001.** Which inviter becomes sponsor?" in err
+        assert "QUESTION: Which source owns the Measure?" in err
         assert "ask the human" in err
         assert "a flat reading is the lead's own call" in err
         assert "record the ruling in the card as `Lead decisions (slate review, <date>):`" in err
@@ -46,7 +48,7 @@ def test_open_refuses_slate_questions_then_resumes(tmp_path, monkeypatch, capsys
         slate.read_text()
         + "Lead decisions (slate review, 2026-11-26): Preserve contributor provenance.\n"
     )
-    review.write_text(prose)
+    review.write_text("- QUESTION answered: keep the Measure\n" + prose)
     ruled_slate, ruled_review = slate.read_bytes(), review.read_bytes()
     assert xp.main(["sprint", "open", "questions", "--dry-run"]) == 0
     assert not record.exists()
