@@ -11,8 +11,8 @@ a closed issue or existing rule already does. Name absent evidence; invent nothi
 A sighting is the supplied SIGHTING. GitHub is enabled only when a live issue
 snapshot is supplied. Refuse open, non-lesson or unavailable issue sightings.
 ## Produce
-Write only RETRO_PATH with three sections: Misses (later catching stage and earliest
-stage that could catch each); Sightings (every miss to ledger ID, issue reference or new key);
+Write only RETRO_PATH with three sections: Misses (review that passed a covered defect unnamed; catching stage or reached release); Sightings (every miss to ledger ID, issue reference or new key).
+A defect the next review covering it names is caught, not a miss or sighting, even if the lead lands it unfixed and a later review or fixer fixes it; the drop/QUESTION sightings below still apply.
 Proposals (at most two). Propose on the second distinct sprint, or first silent or
 corrupting failure. Each why names supporting sightings, their cost, and why this
 fix over a cheaper one. Prefer deleting a rule/step, then check/tool, card, prose.
