@@ -7,7 +7,7 @@ per-sprint review reports.
 ## v1.20.0
 
 - Retros count a defect as a miss only when a review covering it passed it
-  unnamed. A defect named by its next covering review is caught, including
+  unnamed, or no review covers it. A defect named by its next covering review is caught, including
   findings the lead lands unfixed and a later review or fixer fixes.
 
 Release steps: none.
