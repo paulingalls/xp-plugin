@@ -117,6 +117,49 @@ def validate(answer, markdown, records, issues=None):
     return value, refs, comments
 
 
+def hook_evidence(path) -> str:
+    records = []
+    if path.is_file():
+        for invocation in re.split(r"^\$ ", path.read_text(), flags=re.M)[1:]:
+            lines = invocation.splitlines()[1:]
+            head = (
+                lines.pop(0).removeprefix("xp-hook-head: ")
+                if lines and lines[0].startswith("xp-hook-head: ")
+                else "unrecorded"
+            )
+            exit_ = (
+                lines.pop().removeprefix("xp-hook-exit: ")
+                if lines and re.fullmatch(r"xp-hook-exit: -?\d+", lines[-1])
+                else "unknown"
+            )
+            records.append((exit_, head, lines))
+    parts = []
+    for index, (exit_, head, lines) in enumerate(records):
+        parts.append(f"exit {exit_}; head {head}")
+        if exit_ in ("0", "unknown"):
+            continue
+        parts.extend(lines[-20:])
+        green = next((h for e, h, _ in records[index + 1 :] if e == "0"), None)
+        if green is None:
+            continue
+        if head in ("none", "unrecorded") or green in ("none", "unrecorded"):
+            parts.append(f"commits between unavailable: {head}..{green}")
+            continue
+        try:
+            revs = []
+            for sha in (head, green):
+                probe = gitx.git("show", "-s", "--format=%s", sha, cwd=config.repo_root())
+                revs.append(f"{sha}^1" if probe == "probe" else sha)
+            # A target merged in to land is not the branch's repair: drop the green probe's target.
+            revs[0] = "^" + revs[0]
+            revs += [f"^{green}^2"] * (probe == "probe")
+            commits = gitx.git("log", "--oneline", "--no-merges", *revs, cwd=config.repo_root())
+            parts.append(commits or f"no commit between {head}..{green}")
+        except gitx.GitError as exc:
+            parts.append(f"commits between unavailable: {exc}")
+    return f"{path.name}: " + ("\n".join(parts) if parts else "absent")
+
+
 def inputs(identifier, slate, ledger):
     data = config.data_root()
     folder = data / "sprints" / identifier
@@ -163,12 +206,7 @@ def inputs(identifier, slate, ledger):
     parts.append(f"Lessons ledger:\n{ledger or 'absent'}")
     for name in logs:
         path = data / "logs" / f"{name}.log"
-        exits = []
-        if path.is_file():
-            for invocation in re.split(r"^\$ ", path.read_text(), flags=re.M)[1:]:
-                match = re.search(r"^xp-hook-exit: (-?\d+)$", invocation, re.M)
-                exits.append(match[1] if match else "unknown")
-        parts.append(f"{name}.log: {', '.join(exits) if exits else 'absent'}")
+        parts.append(hook_evidence(path))
     return "\n\n".join(parts)
 
 
