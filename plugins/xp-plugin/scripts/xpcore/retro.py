@@ -146,17 +146,14 @@ def hook_evidence(path) -> str:
             parts.append(f"commits between unavailable: {head}..{green}")
             continue
         try:
-            heads = []
+            revs = []
             for sha in (head, green):
-                subject = gitx.git("show", "-s", "--format=%s", sha, cwd=config.repo_root())
-                heads.append(
-                    gitx.git("rev-parse", f"{sha}^1", cwd=config.repo_root())
-                    if subject == "probe"
-                    else sha
-                )
-            commits = gitx.git(
-                "log", "--oneline", "--no-merges", f"{heads[0]}..{heads[1]}", cwd=config.repo_root()
-            )
+                probe = gitx.git("show", "-s", "--format=%s", sha, cwd=config.repo_root())
+                revs.append(f"{sha}^1" if probe == "probe" else sha)
+            # A target merged in to land is not the branch's repair: drop the green probe's target.
+            revs[0] = "^" + revs[0]
+            revs += [f"^{green}^2"] * (probe == "probe")
+            commits = gitx.git("log", "--oneline", "--no-merges", *revs, cwd=config.repo_root())
             parts.append(commits or f"no commit between {head}..{green}")
         except gitx.GitError as exc:
             parts.append(f"commits between unavailable: {exc}")

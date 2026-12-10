@@ -191,8 +191,9 @@ def test_fixed_hook_red_evidence(repo, tmp_path, monkeypatch, fake_retro):
     assert not any(line.endswith(" probe") for line in prompt.splitlines())
 
 
-@pytest.mark.parametrize("same_probe", [True, False])
-def test_hook_retry_without_project_commit(repo, tmp_path, monkeypatch, fake_retro, same_probe):
+# "merged" is the refusal's own advice: merge the target in, then land again.
+@pytest.mark.parametrize("target", ["unchanged", "advanced", "merged"])
+def test_hook_retry_without_project_commit(repo, tmp_path, monkeypatch, fake_retro, target):
     root, data, _ = repo
     fake_gh(tmp_path, monkeypatch)
     marker = tmp_path / "allow"
@@ -206,19 +207,19 @@ def test_hook_retry_without_project_commit(repo, tmp_path, monkeypatch, fake_ret
     with pytest.raises(SystemExit):
         xp.main(["sprint", "land", "1"])
     marker.touch()
-    if not same_probe:
+    if target != "unchanged":
         git(root, "switch", "-q", "main")
         commit(root, {"trunk-only": "advance"}, "trunk-only change")
         git(root, "push", "-q", "origin", "main")
         git(root, "switch", "-q", "sprint-1")
+        if target == "merged":
+            git(root, "merge", "-q", "--no-edit", "main")
         for key in ("GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE"):
             monkeypatch.setenv(key, "2026-12-02T00:00:00+0000")
     assert xp.main(["sprint", "land", "1"]) == 0
     lines = (data / "logs/sprint-1-sprint-hook.log").read_text().splitlines()
     heads = [line.split(": ")[1] for line in lines if line.startswith("xp-hook-head:")]
-    assert len(heads) == 2 and (heads[0] == heads[1]) == same_probe
-    parents = [git(root, "rev-parse", head + "^1") for head in heads]
-    assert git(root, "log", "--oneline", "--no-merges", f"{parents[0]}..{parents[1]}") == ""
+    assert len(heads) == 2 and (heads[0] == heads[1]) == (target == "unchanged")
     merge_on_trunk(root)
     assert xp.main(["sprint", "post-merge", "1"]) == 0
     assert xp.main(["retro", "1"]) == 0
