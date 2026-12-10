@@ -4,12 +4,14 @@ import subprocess
 import sys
 from pathlib import Path
 
+from xpcore import gitx
 from xpcore.config import LEFTHOOK_CONFIGS, data_root, load_config, refuse
 
 
 def stream(argv: list[str], cwd, log, env: dict[str, str] | None = None) -> int:
     """Echo live and tee verbatim; the log is what the refusal points at."""
-    log.write(f"$ {shlex.join(argv)}\n")
+    head = gitx.git("rev-parse", "--verify", "--quiet", "HEAD", cwd=cwd, check=False)
+    log.write(f"$ {shlex.join(argv)}\nxp-hook-head: {head or 'none'}\n")
     log.flush()
     try:
         proc = subprocess.Popen(

@@ -5,10 +5,10 @@ import xp
 from test_land import commit, fake_gh, git
 from test_retro import released, result
 from test_retro_filing import state
-from test_sprint import merge_on_trunk, repo  # noqa: F401
+from test_sprint import merge_on_trunk
 from xpcore import hooks, retro
 
-pytest_plugins = ["test_retro_filing"]
+pytest_plugins = ["test_retro_filing", "test_sprint"]
 
 
 def test_live_issue_snapshot(publishing):
@@ -151,7 +151,7 @@ def test_unborn_hook_head(tmp_path, monkeypatch, fake_retro):
     assert xp.main(["retro", "1"]) == 0
     prompt = (fake_retro / "retro-prompt").read_text()
     assert "exit 23; head none" in prompt and "UNBORN_RAN" in prompt
-    assert "no commit between" not in prompt
+    assert "\nno commit between " not in prompt
 
 
 def test_fixed_hook_red_evidence(repo, tmp_path, monkeypatch, fake_retro):
@@ -175,7 +175,7 @@ def test_fixed_hook_red_evidence(repo, tmp_path, monkeypatch, fake_retro):
     log = (data / "logs/sprint-1-sprint-hook.log").read_text()
     heads = [line.split(": ")[1] for line in log.splitlines() if line.startswith("xp-hook-head:")]
     assert len(heads) == 2
-    for head, parent in zip(heads, (branch, fix)):
+    for head, parent in zip(heads, (branch, fix), strict=True):
         assert git(root, "show", "-s", "--format=%s", head) == "probe"
         assert git(root, "rev-parse", head + "^1") == parent
         assert len(git(root, "show", "-s", "--format=%P", head).split()) == 2
@@ -223,7 +223,7 @@ def test_hook_retry_without_project_commit(repo, tmp_path, monkeypatch, fake_ret
     assert xp.main(["sprint", "post-merge", "1"]) == 0
     assert xp.main(["retro", "1"]) == 0
     prompt = (fake_retro / "retro-prompt").read_text()
-    assert "no commit between" in prompt
+    assert "\nno commit between " in prompt
     assert "trunk-only change" not in prompt
 
 
@@ -238,4 +238,4 @@ def test_legacy_hook_heads(tmp_path, monkeypatch, fake_retro):
     assert "exit 0; head unrecorded" in prompt
     assert prompt.index("exit 23;") < prompt.index("exit 0;")
     assert "legacy failure" in prompt
-    assert "no commit between" not in prompt
+    assert "\nno commit between " not in prompt
