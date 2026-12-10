@@ -143,13 +143,11 @@ def hook_evidence(path) -> str:
         if green is None:
             continue
         try:
-            revs = []
-            for sha in (head, green):
-                probe = gitx.git("show", "-s", "--format=%s", sha, cwd=config.repo_root())
-                revs.append(f"{sha}^1" if probe == "probe" else sha)
+            probes = [gitx.is_probe(s, cwd=config.repo_root()) for s in (head, green)]
+            revs = [f"{s}^1" if p else s for s, p in zip((head, green), probes, strict=True)]
             # A target merged in to land is not the branch's repair: drop the green probe's target.
             revs[0] = "^" + revs[0]
-            revs += [f"^{green}^2"] * (probe == "probe")
+            revs += [f"^{green}^2"] * probes[1]
             commits = gitx.git("log", "--oneline", "--no-merges", *revs, cwd=config.repo_root())
             parts.append(commits or f"no commit between {head}..{green}")
         except gitx.GitError as exc:

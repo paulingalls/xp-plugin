@@ -6,7 +6,7 @@ from test_land import commit, fake_gh, git
 from test_retro import released, result
 from test_retro_filing import state
 from test_sprint import merge_on_trunk
-from xpcore import hooks, retro
+from xpcore import gitx, hooks, retro
 
 pytest_plugins = ["test_retro_filing", "test_sprint"]
 
@@ -175,7 +175,7 @@ def test_fixed_hook_red_evidence(repo, tmp_path, monkeypatch, fake_retro):
     heads = [line.split(": ")[1] for line in log.splitlines() if line.startswith("xp-hook-head:")]
     assert len(heads) == 2
     for head, parent in zip(heads, (branch, fix), strict=True):
-        assert git(root, "show", "-s", "--format=%s", head) == "probe"
+        assert gitx.is_probe(head, cwd=root)
         assert git(root, "rev-parse", head + "^1") == parent
         assert len(git(root, "show", "-s", "--format=%P", head).split()) == 2
     merge_on_trunk(root)
@@ -187,7 +187,7 @@ def test_fixed_hook_red_evidence(repo, tmp_path, monkeypatch, fake_retro):
     assert "failure-5\n" not in prompt
     assert "EARLY_SENTINEL" not in prompt and "GREEN_ONLY" not in prompt
     assert f"{git(root, 'rev-parse', '--short', fix)} repair unique failing test" in prompt
-    assert not any(line.endswith(" probe") for line in prompt.splitlines())
+    assert not any(line.endswith(f" {gitx.PROBE}") for line in prompt.splitlines())
 
 
 # "merged" is the refusal's own advice: merge the target in, then land again.
