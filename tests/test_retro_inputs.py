@@ -242,3 +242,4 @@ def test_legacy_hook_heads(tmp_path, monkeypatch, fake_retro):
     assert prompt.index("exit 23;") < prompt.index("exit 0;")
     assert "legacy failure" in prompt
     assert "\nno commit between " not in prompt
+    assert "slate-review.md: absent" in prompt
