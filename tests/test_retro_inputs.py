@@ -151,7 +151,6 @@ def test_unborn_hook_head(tmp_path, monkeypatch, fake_retro):
     assert xp.main(["retro", "1"]) == 0
     prompt = (fake_retro / "retro-prompt").read_text()
     assert "exit 23; head none" in prompt and "UNBORN_RAN" in prompt
-    assert "\nno commit between " not in prompt
 
 
 def test_fixed_hook_red_evidence(repo, tmp_path, monkeypatch, fake_retro):

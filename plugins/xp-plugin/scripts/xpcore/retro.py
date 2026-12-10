@@ -142,9 +142,6 @@ def hook_evidence(path) -> str:
         green = next((h for e, h, _ in records[index + 1 :] if e == "0"), None)
         if green is None:
             continue
-        if head in ("none", "unrecorded") or green in ("none", "unrecorded"):
-            parts.append(f"commits between unavailable: {head}..{green}")
-            continue
         try:
             revs = []
             for sha in (head, green):
