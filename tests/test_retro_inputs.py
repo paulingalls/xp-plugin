@@ -169,12 +169,14 @@ def test_fixed_hook_red_evidence(repo, tmp_path, monkeypatch, fake_retro):
     branch = git(root, "rev-parse", "HEAD")
     with pytest.raises(SystemExit):
         xp.main(["sprint", "land", "1"])
+    with pytest.raises(SystemExit):
+        xp.main(["sprint", "land", "1"])
     fix = commit(root, {"fixed": "yes"}, "repair unique failing test")
     assert xp.main(["sprint", "land", "1"]) == 0
     log = (data / "logs/sprint-1-sprint-hook.log").read_text()
     heads = [line.split(": ")[1] for line in log.splitlines() if line.startswith("xp-hook-head:")]
-    assert len(heads) == 2
-    for head, parent in zip(heads, (branch, fix), strict=True):
+    assert len(heads) == 3
+    for head, parent in zip(heads, (branch, branch, fix), strict=True):
         assert gitx.is_probe(head, cwd=root)
         assert git(root, "rev-parse", head + "^1") == parent
         assert len(git(root, "show", "-s", "--format=%P", head).split()) == 2
@@ -187,6 +189,7 @@ def test_fixed_hook_red_evidence(repo, tmp_path, monkeypatch, fake_retro):
     assert "failure-5\n" not in prompt
     assert "EARLY_SENTINEL" not in prompt and "GREEN_ONLY" not in prompt
     assert f"{git(root, 'rev-parse', '--short', fix)} repair unique failing test" in prompt
+    assert "\nno commit between " not in prompt
     assert not any(line.endswith(f" {gitx.PROBE}") for line in prompt.splitlines())
 
 
