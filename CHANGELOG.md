@@ -4,6 +4,13 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.22.0
+
+- Hook logs record each invocation's HEAD. Retros receive failed output tails and
+  intervening project commits to distinguish hook catches from retries.
+
+Release steps: none.
+
 ## v1.21.0
 
 - The test-vacuity angle owns mutation and AC-clause checks for sprint review;
