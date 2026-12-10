@@ -5,7 +5,7 @@ import pytest
 import xp
 from test_land import git, make_project
 from test_sprint import repo  # noqa: F401
-from xpcore import hooks, shared
+from xpcore import shared
 
 
 def released(tmp_path, monkeypatch):
@@ -128,22 +128,6 @@ def test_failure_preserves_previous(tmp_path, monkeypatch, fake_retro, capsys, f
     assert "xp.py retro 1" in capsys.readouterr().err
 
 
-def test_hook_exits(tmp_path, monkeypatch, fake_retro):
-    root, _data, _folder = released(tmp_path, monkeypatch)
-    log = hooks.log_path("1-sprint-close")
-    with log.open("a") as stream:
-        assert (
-            hooks.stream(["sh", "-c", "printf HOOK_OUTPUT_SENTINEL; exit 23"], root, stream) == 23
-        )
-        assert hooks.stream(["sh", "-c", "true"], root, stream) == 0
-    assert "\nxp-hook-exit: 23\n" in log.read_text()
-    assert xp.main(["retro", "1"]) == 0
-    prompt = (fake_retro / "retro-prompt").read_text()
-    assert "1-sprint-close.log: 23, 0" in prompt
-    assert "HOOK_OUTPUT_SENTINEL" not in prompt
-    assert "slate-review.md: absent" in prompt
-
-
 def test_selected_artifacts_and_statuses(tmp_path, monkeypatch, fake_retro):
     root, data, folder = released(tmp_path, monkeypatch)
     owner = shared.owner()
@@ -207,7 +191,7 @@ def test_selected_artifacts_and_statuses(tmp_path, monkeypatch, fake_retro):
         "Evidence slate-review.md",
         "Evidence triage-2.security.md",
         "Session evidence",
-        "story-a-acceptance.log: unknown",
+        "story-a-acceptance.log: exit unknown; head unrecorded",
     ):
         assert evidence in prompt
     assert "UNRELATED" not in prompt and "PRIVATE OUTPUT" not in prompt

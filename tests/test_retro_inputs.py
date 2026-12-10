@@ -2,10 +2,11 @@ import json
 
 import pytest
 import xp
-from test_land import git
-from test_retro import result
+from test_land import commit, fake_gh, git
+from test_retro import released, result
 from test_retro_filing import state
-from xpcore import retro
+from test_sprint import merge_on_trunk, repo  # noqa: F401
+from xpcore import hooks, retro
 
 pytest_plugins = ["test_retro_filing"]
 
@@ -115,3 +116,126 @@ def test_local_mode_has_no_github_calls(publishing, monkeypatch, setting):
     assert xp.main(["retro", "1"]) == 0
     assert not retro.ledger_path().read_text()
     assert not state(publishing)["calls"]
+
+
+def test_hook_head_uses_cwd_before_process(tmp_path, monkeypatch, fake_retro):
+    root, _, _ = released(tmp_path, monkeypatch)
+    work = tmp_path / "work"
+    git(root, "worktree", "add", "-qb", "hook-work", str(work))
+    head = commit(work, {"work": "different"}, "worktree head")
+    assert head != git(root, "rev-parse", "HEAD")
+    assert (
+        hooks.run_acceptance(
+            "git commit --allow-empty -qm advanced; printf FINAL_WITHOUT_NEWLINE; exit 23",
+            work,
+            "1-sprint-close",
+        )
+        == 23
+    )
+    lines = hooks.log_path("1-sprint-close").read_text().splitlines()
+    assert lines[0].startswith("$ ")
+    assert lines[1] == f"xp-hook-head: {head}"
+    assert lines[-2:] == ["FINAL_WITHOUT_NEWLINE", "xp-hook-exit: 23"]
+    assert xp.main(["retro", "1"]) == 0
+    prompt = (fake_retro / "retro-prompt").read_text()
+    assert f"exit 23; head {head}" in prompt
+    assert "FINAL_WITHOUT_NEWLINE" in prompt
+
+
+def test_unborn_hook_head(tmp_path, monkeypatch, fake_retro):
+    root, _, _ = released(tmp_path, monkeypatch)
+    unborn = tmp_path / "unborn"
+    git(root, "init", "-q", str(unborn))
+    assert hooks.run_acceptance("echo UNBORN_RAN; exit 23", unborn, "1-sprint-close") == 23
+    assert hooks.log_path("1-sprint-close").read_text().splitlines()[1] == "xp-hook-head: none"
+    assert xp.main(["retro", "1"]) == 0
+    prompt = (fake_retro / "retro-prompt").read_text()
+    assert "exit 23; head none" in prompt and "UNBORN_RAN" in prompt
+    assert "no commit between" not in prompt
+
+
+def test_fixed_hook_red_evidence(repo, tmp_path, monkeypatch, fake_retro):
+    root, data, _ = repo
+    fake_gh(tmp_path, monkeypatch)
+    commit(
+        root,
+        {
+            ".githooks/sprint": "#!/bin/sh\n"
+            "if test -f fixed; then echo GREEN_ONLY; exit 0; fi\n"
+            "echo EARLY_SENTINEL\ni=1; while test $i -le 25; do echo failure-$i; i=$((i+1)); done\n"
+            "exit 23\n"
+        },
+        "failing hook",
+    )
+    branch = git(root, "rev-parse", "HEAD")
+    with pytest.raises(SystemExit):
+        xp.main(["sprint", "land", "1"])
+    fix = commit(root, {"fixed": "yes"}, "repair unique failing test")
+    assert xp.main(["sprint", "land", "1"]) == 0
+    log = (data / "logs/sprint-1-sprint-hook.log").read_text()
+    heads = [line.split(": ")[1] for line in log.splitlines() if line.startswith("xp-hook-head:")]
+    assert len(heads) == 2
+    for head, parent in zip(heads, (branch, fix)):
+        assert git(root, "show", "-s", "--format=%s", head) == "probe"
+        assert git(root, "rev-parse", head + "^1") == parent
+        assert len(git(root, "show", "-s", "--format=%P", head).split()) == 2
+    merge_on_trunk(root)
+    assert xp.main(["sprint", "post-merge", "1"]) == 0
+    assert xp.main(["retro", "1"]) == 0
+    prompt = (fake_retro / "retro-prompt").read_text()
+    assert f"exit 23; head {heads[0]}" in prompt
+    assert "\n".join(f"failure-{i}" for i in range(6, 26)) in prompt
+    assert "failure-5\n" not in prompt
+    assert "EARLY_SENTINEL" not in prompt and "GREEN_ONLY" not in prompt
+    assert f"{git(root, 'rev-parse', '--short', fix)} repair unique failing test" in prompt
+    assert not any(line.endswith(" probe") for line in prompt.splitlines())
+
+
+@pytest.mark.parametrize("same_probe", [True, False])
+def test_hook_retry_without_project_commit(repo, tmp_path, monkeypatch, fake_retro, same_probe):
+    root, data, _ = repo
+    fake_gh(tmp_path, monkeypatch)
+    marker = tmp_path / "allow"
+    commit(
+        root,
+        {".githooks/sprint": f"#!/bin/sh\ngit rev-parse HEAD\ntest -f {marker}\n"},
+        "flaky hook",
+    )
+    for key in ("GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE"):
+        monkeypatch.setenv(key, "2026-12-01T00:00:00+0000")
+    with pytest.raises(SystemExit):
+        xp.main(["sprint", "land", "1"])
+    marker.touch()
+    if not same_probe:
+        git(root, "switch", "-q", "main")
+        commit(root, {"trunk-only": "advance"}, "trunk-only change")
+        git(root, "push", "-q", "origin", "main")
+        git(root, "switch", "-q", "sprint-1")
+        for key in ("GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE"):
+            monkeypatch.setenv(key, "2026-12-02T00:00:00+0000")
+    assert xp.main(["sprint", "land", "1"]) == 0
+    lines = (data / "logs/sprint-1-sprint-hook.log").read_text().splitlines()
+    heads = [line.split(": ")[1] for line in lines if line.startswith("xp-hook-head:")]
+    assert len(heads) == 2 and (heads[0] == heads[1]) == same_probe
+    parents = [git(root, "rev-parse", head + "^1") for head in heads]
+    assert git(root, "log", "--oneline", "--no-merges", f"{parents[0]}..{parents[1]}") == ""
+    merge_on_trunk(root)
+    assert xp.main(["sprint", "post-merge", "1"]) == 0
+    assert xp.main(["retro", "1"]) == 0
+    prompt = (fake_retro / "retro-prompt").read_text()
+    assert "no commit between" in prompt
+    assert "trunk-only change" not in prompt
+
+
+def test_legacy_hook_heads(tmp_path, monkeypatch, fake_retro):
+    _, _, _ = released(tmp_path, monkeypatch)
+    hooks.log_path("1-sprint-close").write_text(
+        "$ old red\nlegacy failure\nxp-hook-exit: 23\n$ old green\nxp-hook-exit: 0\n"
+    )
+    assert xp.main(["retro", "1"]) == 0
+    prompt = (fake_retro / "retro-prompt").read_text()
+    assert "exit 23; head unrecorded" in prompt
+    assert "exit 0; head unrecorded" in prompt
+    assert prompt.index("exit 23;") < prompt.index("exit 0;")
+    assert "legacy failure" in prompt
+    assert "no commit between" not in prompt

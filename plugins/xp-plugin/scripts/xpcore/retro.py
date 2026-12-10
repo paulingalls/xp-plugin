@@ -117,6 +117,15 @@ def validate(answer, markdown, records, issues=None):
     return value, refs, comments
 
 
+def hook_evidence(path) -> str:
+    exits = []
+    if path.is_file():
+        for invocation in re.split(r"^\$ ", path.read_text(), flags=re.M)[1:]:
+            match = re.search(r"^xp-hook-exit: (-?\d+)$", invocation, re.M)
+            exits.append(match[1] if match else "unknown")
+    return f"{path.name}: {', '.join(exits) if exits else 'absent'}"
+
+
 def inputs(identifier, slate, ledger):
     data = config.data_root()
     folder = data / "sprints" / identifier
@@ -163,12 +172,7 @@ def inputs(identifier, slate, ledger):
     parts.append(f"Lessons ledger:\n{ledger or 'absent'}")
     for name in logs:
         path = data / "logs" / f"{name}.log"
-        exits = []
-        if path.is_file():
-            for invocation in re.split(r"^\$ ", path.read_text(), flags=re.M)[1:]:
-                match = re.search(r"^xp-hook-exit: (-?\d+)$", invocation, re.M)
-                exits.append(match[1] if match else "unknown")
-        parts.append(f"{name}.log: {', '.join(exits) if exits else 'absent'}")
+        parts.append(hook_evidence(path))
     return "\n\n".join(parts)
 
 
