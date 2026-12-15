@@ -40,7 +40,7 @@ def agents(repo):  # noqa: F811
     config = repo / "r/.xp/config.yml"
     config.write_text(
         config.read_text()
-        + "roles:\n  reviewer: claude/review-model\n  executor: codex/exec-model\n"
+        + "versioning: off\nroles:\n  reviewer: claude/review-model\n  executor: codex/exec-model\n"
     )
     script = FAKE.replace(
         'print(json.dumps({"type": "result", "result": "done"}))',
