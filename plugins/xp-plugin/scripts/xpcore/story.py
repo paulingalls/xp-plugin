@@ -128,15 +128,11 @@ def expect(path: Path, role: str, log_id: str, card_id: str) -> None:
         )
 
 
-def paths(card: cards.Card, **named: Path) -> dict[str, str]:
-    return {"CARD_ID": card.id, **{k: str(v) for k, v in named.items()}}
-
-
 def plan_stage(card: cards.Card, sdir: Path, wt: Path) -> None:
     plan, log_id = sdir / "plan.md", f"{card.id}-planner"
     # A new plan voids the old review. Not mtimes: executors and leads edit plan.md too.
     (sdir / "plan-review.md").unlink(missing_ok=True)
-    text = bundle.prompt("planner", card=card, paths=paths(card, PLAN_PATH=plan))
+    text = bundle.prompt("planner", card=card, paths=dict(CARD_ID=card.id, PLAN_PATH=str(plan)))
     run("planner", card, text, wt, log_id)
     expect(plan, "planner", log_id, card.id)
     print(f"{card.id}: plan at {plan}")
@@ -148,7 +144,7 @@ def plan_review_stage(card: cards.Card, sdir: Path, wt: Path) -> None:
         "plan-reviewer",
         card=card,
         plan=_read(plan),
-        paths=paths(card, PLAN_PATH=plan, FINDINGS_PATH=review),
+        paths=dict(CARD_ID=card.id, PLAN_PATH=str(plan), FINDINGS_PATH=str(review)),
     )
     run("plan-reviewer", card, text, wt, log_id)
     expect(review, "plan reviewer", log_id, card.id)
@@ -164,7 +160,7 @@ def execute_stage(card: cards.Card, sdir: Path, wt: Path, base: str) -> None:
         card=card,
         plan=_read(sdir / "plan.md"),
         findings=findings,
-        paths=paths(card, HANDBACK_PATH=handback),
+        paths=dict(CARD_ID=card.id, HANDBACK_PATH=str(handback)),
     )
     try:
         proc = run("executor", card, text, wt, log_id, override=card.executor)
@@ -204,7 +200,7 @@ def review_round(card: cards.Card, sdir: Path, wt: Path, base: str) -> Path:
         angle=(config.plugin_root() / "angles" / "test-vacuity.md").read_text()
         if card.id.startswith("free-")
         else "",
-        paths=paths(card, FINDINGS_PATH=review),
+        paths=dict(CARD_ID=card.id, FINDINGS_PATH=str(review)),
     )
     run("reviewer", card, text, wt, log_id)
     expect(review, "reviewer", log_id, card.id)

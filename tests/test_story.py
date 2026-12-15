@@ -65,7 +65,7 @@ def repo(tmp_path, monkeypatch):
     for path in (root / ".xp", data, bin_dir):
         path.mkdir(parents=True)
     (root / ".xp" / "config.yml").write_text(
-        "roles:\n  planner: claude/s\n  executor: claude/s\n  reviewer: claude/o\n"
+        "versioning: off\nroles:\n  planner: claude/s\n  executor: claude/s\n  reviewer: claude/o\n"
     )
     for var in ("GIT_AUTHOR", "GIT_COMMITTER"):
         monkeypatch.setenv(f"{var}_NAME", "t")
