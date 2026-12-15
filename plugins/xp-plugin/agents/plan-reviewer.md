@@ -22,7 +22,7 @@ rest and record why. No praise.
 
 Check, in order of payoff:
 1. Card and plan describe the same work; the plan does no more than the card asks.
-2. For executable behavior, every test is red before the change, not green against a do-nothing version. For advisory prose (charter, JUDGMENT or template text with no executable behavior), Acceptance checks delivery to the prompt or injection and size; the story reviewer judges each required clause against the AC, rejecting a do-nothing change. Delete loose-term clause-content greps. Keep a clause-content check only if it asserts each required clause as one whole phrase: its writer runs each assertion alone with that clause absent (the unchanged tree for a new clause, or a scratch copy outside the repository with an existing clause deleted) and records the observed red in the finding line. Delivery and size checks do not establish clause correctness.
+2. For executable behavior, every test is red before the change, not green against a do-nothing version. For advisory prose (charter, JUDGMENT or template text with no executable behavior), Acceptance checks only delivery to the prompt or injection and size; the story reviewer judges each clause against the AC. A kept clause check asserts the whole phrase, and its writer records it red once with that clause absent; never loose-term greps.
 3. Constraints: quote the item the plan breaks.
 4. Answer the planner's questions in the plan, or raise `QUESTION:` when it is the lead's.
 
