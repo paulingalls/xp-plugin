@@ -157,7 +157,7 @@ def execute_stage(card: cards.Card, sdir: Path, wt: Path, base: str) -> None:
     findings = "\n\n".join(t for t in (_read(sdir / "plan-review.md"), _read(latest)) if t)
     named = dict(CARD_ID=card.id, HANDBACK_PATH=str(handback))
     if card.id.startswith("free-") and release.versioning() == "notes":
-        named["CHANGE_NOTE_PATH"] = f"changes/{gitx.current_branch(wt)}.md"
+        named["CHANGE_NOTE_PATH"] = release.NOTE.format(gitx.current_branch(wt))
     text = bundle.prompt(
         "executor",
         card=card,
