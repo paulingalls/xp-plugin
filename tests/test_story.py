@@ -448,8 +448,11 @@ def test_handback_question_stops_review_until_removed(repo, monkeypatch, capsys,
     assert roles(repo) == ["executor", "reviewer"]
 
 
-@pytest.mark.parametrize("mode", ["notes", "on", "off"])
-def test_free_executor_supplies_the_note_path_that_land_accepts(repo, mode):
+@pytest.mark.parametrize(
+    "mode,card_id",
+    [("notes", "free-fix"), ("on", "free-fix"), ("off", "free-fix"), ("notes", "story-002")],
+)
+def test_executor_supplies_the_note_path_that_land_accepts(repo, mode, card_id):
     root = repo.parent / "repo"
     policy = root / ".xp/config.yml"
     policy.write_text(
@@ -463,15 +466,16 @@ def test_free_executor_supplies_the_note_path_that_land_accepts(repo, mode):
         plan.read_text() + "\n## Free\n#### free-fix — Repair the widget!   [planned]\n"
         "Files: widget.py\nAcceptance: true\n"
     )
-    assert xp.main(["free", "fix"]) == 0
-    wt = repo / "worktrees/free-fix"
+    free = card_id.startswith("free-")
+    assert xp.main(["free", "fix"] if free else ["story", card_id]) == 0
+    wt = repo / "worktrees" / card_id
     branch = git("branch", "--show-current", cwd=wt).stdout.strip()
-    assert branch == "free-fix-repair-the-widget"
+    assert branch == ("free-fix-repair-the-widget" if free else "story-002-one-file")
     section = (
         (repo / "executor.prompt").read_text().split("===== Paths (<data> is DATA) =====\n")[1]
     )
     paths = dict(re.findall(r"^- ([A-Z_]+): (.+)$", section, re.M))
-    if mode != "notes":
+    if mode != "notes" or not free:
         assert "CHANGE_NOTE_PATH" not in paths and "changes/" not in section
         assert not (wt / "changes").exists()
         return
