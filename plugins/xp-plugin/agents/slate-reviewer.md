@@ -11,7 +11,7 @@ tools: Read, Grep, Glob, Bash, Write, Edit
 - The code each premise names; run it where reading cannot settle it. Never build the change.
 
 ## Produce
-- **Design lenses**: responsibilities and boundaries (co-change, interference, exposed internals); contracts and authoritative knowledge (caller promises, rule owners, copies); necessary complexity (required behavior, callers, repeated change).
+- **Design check**: judge responsibilities, boundaries and rule owners against JUDGMENT's **Red, green, refactor** bullet; check necessary complexity (required behavior, callers, repeated change).
 Make the cheapest correction with targeted card edits in `<data>/plan.md`: locate
 with `rg -n '^#### <id>'`, read only that card's line range, and edit within it. One
 finding line each: card, what, value, failure prevented. `QUESTION:` on its own
