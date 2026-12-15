@@ -14,7 +14,7 @@ description: Fixes the merged sprint-review findings on the sprint branch.
 
 - One commit per finding you fix, on the branch you are on, through the
   project's hooks: a red test first where a test can show the defect, then the
-  fix. Never bypass a hook. While a hook or Acceptance leg runs in your tree, wait for it to exit and read its result before editing any tracked file. Redo any commit whose hook ran while files changed.
+  fix. Never bypass a hook. While a hook or Acceptance leg runs in your tree, wait for it to exit and read its result before editing any tracked file. Redo any commit whose hook ran while you changed files.
 - For findings from the test-vacuity angle (the section whose header names `test-vacuity`), settle each yourself by the
   first applicable choice: (1) delete the vacuous test when another test catches
   its named defect, naming the surviving test; (2) delete an unnecessary guard,

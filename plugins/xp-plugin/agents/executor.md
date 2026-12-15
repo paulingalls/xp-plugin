@@ -12,7 +12,7 @@ description: Implements one story in its worktree, through the hooks.
 ## Produce
 
 - Commits through the project's hooks: preparatory refactor, then red, green, refactor,
-  in small steps per JUDGMENT; refactors green before and after. Never bypass a hook. While a hook or Acceptance leg runs in your tree, wait for it to exit and read its result before editing any tracked file. Redo any commit whose hook ran while files changed.
+  in small steps per JUDGMENT; refactors green before and after. Never bypass a hook. While a hook or Acceptance leg runs in your tree, wait for it to exit and read its result before editing any tracked file. Redo any commit whose hook ran while you changed files.
 - The card's Acceptance command, run green from the repository root.
 - The plan followed where the code agrees with it and left where it does not;
   where card, plan and plan review disagree, the card wins; say so in the handback.
