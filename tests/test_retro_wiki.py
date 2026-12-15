@@ -195,12 +195,12 @@ def test_receipt_push_repair(publishing, monkeypatch, capsys):
     assert git(publishing[0].parent / "origin.wiki.git", "show", "HEAD:Home.md") == "Peer writer"
 
 
-def closed_citation(publishing, monkeypatch, disposition="COMPLETED"):
+def closed_citation(publishing, monkeypatch):
     issue = dict(
         number=780,
         title="Keep evidence",
         state="CLOSED",
-        stateReason=disposition,
+        stateReason="COMPLETED",
         closedAt="2026-11-26",
         labels=[{"name": "lesson"}],
     )
@@ -217,10 +217,9 @@ def closed_citation(publishing, monkeypatch, disposition="COMPLETED"):
     return snapshot, answer
 
 
-@pytest.mark.parametrize("disposition", ["COMPLETED", "NOT_PLANNED"])
 @pytest.mark.parametrize("existing", [False, True])
-def test_closed_citation_and_rerun(publishing, monkeypatch, disposition, existing):
-    snapshot, _ = closed_citation(publishing, monkeypatch, disposition)
+def test_closed_citation_and_rerun(publishing, monkeypatch, existing):
+    snapshot, _ = closed_citation(publishing, monkeypatch)
     owner = shared.owner()
     if existing:
         snapshot["issues"].append(
@@ -299,7 +298,7 @@ def test_open_citation_and_rerun(publishing, monkeypatch, proposal, text):
         ]
 
 
-@pytest.mark.parametrize("invalid", ["open", "nonlesson", "absent", "marker"])
+@pytest.mark.parametrize("invalid", ["open", "nonlesson", "absent", "marker", "dropped"])
 def test_invalid_citation_preserves_answer(publishing, monkeypatch, capsys, invalid):
     snapshot, answer = closed_citation(publishing, monkeypatch)
     if invalid == "open":
@@ -308,6 +307,9 @@ def test_invalid_citation_preserves_answer(publishing, monkeypatch, capsys, inva
         snapshot["issues"][0]["labels"] = [{"name": "bug"}]
     elif invalid == "absent":
         snapshot["pages"] = [{"data": {"repository": {"issues": {"nodes": []}}}}]
+    elif invalid == "dropped":
+        snapshot["issues"][0]["stateReason"] = "NOT_PLANNED"
+        answer["proposals"] = []
     else:
         snapshot["issues"][0]["title"] = "Bad (seen: injected)"
     publishing[3].write_text(json.dumps(snapshot))
@@ -318,7 +320,9 @@ def test_invalid_citation_preserves_answer(publishing, monkeypatch, capsys, inva
     previous = publishing[2] / "retro.md"
     previous.write_text("Previous retro")
     assert xp.main(["retro", "1"]) == 1
-    assert "unknown lesson #780" in capsys.readouterr().err
+    error = capsys.readouterr().err
+    assert "#780" in error
+    assert ("dropped by the lead" if invalid == "dropped" else "unknown lesson #780") in error
     assert wiki_read(publishing) == original and previous.read_text() == "Previous retro"
     assert state(publishing)["issues"] == snapshot["issues"]
     assert not [

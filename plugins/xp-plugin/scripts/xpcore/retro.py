@@ -80,6 +80,8 @@ def validate(answer, markdown, records, issues=None):
         else:
             shape(sighting, ("lesson",))
             issue = (issues or {}).get(int(ref[1:]) if re.fullmatch(r"#[1-9]\d*", ref) else 0)
+            if lesson_issue(issue, "CLOSED") and issue["stateReason"] == "NOT_PLANNED":
+                raise ValueError(f"lesson {ref} was dropped by the lead")
             if lesson_issue(issue, "CLOSED") and "(seen:" not in issue["title"]:
                 refs[ref] = words(f"Replacement for {ref}: {issue['title']}")
                 continue
