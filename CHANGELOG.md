@@ -16,6 +16,8 @@ per-sprint review reports.
   by prompt delivery, size and the story reviewer's reading against each AC clause.
 - Claiming a retained card body whose full text another clone holds refuses and
   names its owner.
+- With `versioning: notes`, a free executor's prompt names the exact
+  `changes/<branch>.md` path free land checks, so no rename is needed.
 
 Release steps: none.
 
