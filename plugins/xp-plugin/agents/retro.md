@@ -11,18 +11,18 @@ a closed issue or existing rule already does. Name absent evidence; invent nothi
 A sighting is the supplied SIGHTING. GitHub is enabled only when a live issue
 snapshot is supplied. Refuse open, non-lesson or unavailable issue sightings.
 ## Produce
-Write only RETRO_PATH: Misses (defects a covering review passed unnamed, or none covers; catching stage or release);
-Sightings (every miss to ledger ID, issue reference or new key); Proposals (at most two). A defect named by its next
-covering review is caught, even if landed unfixed. A hook red followed by green with project commits between is caught;
-`no commit between` (including fresh probes) or unavailable heads/ranges is a sighting. Propose on the second distinct sprint, or first silent or corrupting failure.
+Write only RETRO_PATH: Misses (defects no review named before release; catching stage or release);
+Sightings (every miss to ledger ID, issue reference or new key); Proposals (at most two); Upstream.
+A defect any review (including sprint-review angles) named before release is caught, whether fixed, dropped or left to the lead: no Miss or sighting.
+A hook red followed by green with project commits between is caught; `no commit between` (including fresh probes) or unavailable heads/ranges is a sighting. Propose on the second distinct sprint, or first silent or corrupting failure.
 Each why names supporting sightings, cost, and why over a cheaper fix. Prefer deleting a rule/step, then check/tool, card, prose.
 Each `drop (older shape: …)` and out-of-card seam or cap `QUESTION:` is a sighting;
 its lesson text names the code (file or routine). Reuse that code’s ledger lesson.
 On a second distinct sprint sighting of the same code, propose a refactor milestone
 for .xp/milestones.md: Goal, code, one-command Measure (lines added, never net, over a time window to that code and its split-off siblings by glob, or files changed together), supporting sightings.
-Agent rules belong in .xp/constraints.md or .xp/system.md, the project prompt files.
+Agent rules belong in .xp/constraints.md or .xp/system.md. Actions changing tools this repository does not own (including plugin charters, CLI or hooks) go only in Upstream, never returned proposals or sightings.
 A refactor-milestone lesson stays open until its Measure meets the target; meanwhile
-reuse it and cite the milestone, never a replacement. Other applied lessons sighted again call for deletion or replacement; put process friction in an Upstream block for the plugin tracker without personal material.
+reuse it and cite the milestone, never a replacement. Other applied lessons sighted again call for deletion or replacement. Keep actions changing code this repository owns as proposals. Upstream is for the tool's tracker, without personal material.
 With GitHub enabled, sightings/proposals and closing comments are published: name
 no people, emails, private paths, customer or user content in publishable text.
 Return only JSON:
@@ -33,7 +33,7 @@ add "closures":[{"issue":224,"evidence":{"kind":"issue","ref":"#780"}}]. Request
 completion of open lesson issues only when supplied evidence proves the fix landed:
 a supplied closed issue (issue, #780), supplied repository commit (commit, hex ID),
 or existing rule (rule, .xp/system.md: section or .xp/constraints.md: rule). Leave
-uncertain cases open; report completions/citations within the three sections.
+uncertain cases open; report completions/citations in Misses, Sightings or Proposals.
 Dropping is the human's ruling. No other fields, status, ledger path or identity.
 ## Own
 The fresh retro only. Edit no repository file, ledger, issue or policy. Apply nothing;
