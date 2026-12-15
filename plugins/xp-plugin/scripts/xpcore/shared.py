@@ -228,6 +228,8 @@ def cmd_claim(args) -> int:
         if "card" not in labels:
             raise ValueError("issue needs the card label")
         card = issue_card(issue["body"])
+        if (held := re.fullmatch(r"local to (.+)", card.field("Context"))) and held[1] != owner():
+            refuse(f"{held[1]} holds the card's full text; cannot claim this retained body")
         holder = f"clone:{owner()}"
         others = [label[6:] for label in labels if label.startswith("clone:") and label != holder]
         if others:

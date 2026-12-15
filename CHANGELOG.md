@@ -4,6 +4,23 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.24.0
+
+- Executors and fixers wait for hooks and Acceptance legs to exit and read the
+  result before editing tracked files; commits whose hooks overlapped file changes
+  are redone.
+- Retros count defects named by any review before release as caught and route
+  actions for tools the repository does not own to Upstream.
+- Lessons dropped by the lead stay dropped when sighted or proposed again.
+- Plan reviewers put Acceptance changes in the card; advisory prose is checked
+  by prompt delivery, size and the story reviewer's reading against each AC clause.
+- Claiming a retained card body whose full text another clone holds refuses and
+  names its owner.
+- With `versioning: notes`, a free executor's prompt names the exact
+  `changes/<branch>.md` path free land checks, so no rename is needed.
+
+Release steps: none.
+
 ## v1.23.0
 
 - JUDGMENT names Beck's *Tidy First?* as the shared design standard; the design

@@ -30,6 +30,18 @@ def result(monkeypatch, text="A lesson"):
     )
 
 
+def test_new_key_reuses_dropped_lesson_without_reopening(tmp_path, monkeypatch, fake_retro):
+    root, data, _ = released(tmp_path, monkeypatch)
+    git(root, "remote", "remove", "origin")
+    ledger = data / "lessons.md"
+    seed = "- L3 [dropped] A lesson (seen: prior:0) -> lead declined\n"
+    ledger.write_text(seed)
+    result(monkeypatch)
+    for _ in range(2):
+        assert xp.main(["retro", "1"]) == 0
+        assert ledger.read_text() == seed.replace("prior:0)", f"prior:0, {shared.owner()}:1)")
+
+
 def test_direct_persistence_rerun_and_private_narrative(tmp_path, monkeypatch, fake_retro, capsys):
     root, data, folder = released(tmp_path, monkeypatch)
     owner = shared.owner()
@@ -202,12 +214,6 @@ def test_selected_artifacts_and_statuses(tmp_path, monkeypatch, fake_retro):
     expected = expected.replace(
         f"Lesson 1 (seen: prior:0, {owner}:1) -> #issue disposition",
         f"Lesson 1 (seen: prior:0, {owner}:1) -> #issue disposition; "
-        "proposal: Replace the rule; sightings: S; cost: C; form: F",
-    )
-    expected = expected.replace("- L4 [dropped]", "- L4 [proposed]")
-    expected = expected.replace(
-        f"Lesson 4 (seen: prior:0, {owner}:1) -> #issue disposition",
-        f"Lesson 4 (seen: prior:0, {owner}:1) -> #issue disposition; "
         "proposal: Replace the rule; sightings: S; cost: C; form: F",
     )
     expected = expected.replace(f"Lesson 3 (seen: prior:0, {owner}:1)", "Lesson 3 (seen: prior:0)")

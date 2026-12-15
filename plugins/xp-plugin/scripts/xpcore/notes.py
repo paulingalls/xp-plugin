@@ -33,7 +33,7 @@ def land_version(part, root, branch, base, into):
         return release.version_wall(part, root)
     if mode == "off":
         return ""
-    expected = f"changes/{branch}.md"
+    expected = release.NOTE.format(branch)
     added = gitx.git(
         "diff", "--name-only", "--no-renames", "--diff-filter=A", base, "HEAD", cwd=root
     ).splitlines()
@@ -98,7 +98,7 @@ def replace_version(path, original, version):
 def prepare(root, tags):
     paths, bodies, bumps = pending(root), [], []
     if not paths:
-        refuse("no pending change notes; add changes/<branch>.md before stamping")
+        refuse(f"no pending change notes; add {release.NOTE.format('<branch>')} before stamping")
     for path in paths:
         part, body = parse(path, (root / path).read_text())
         added = gitx.git(

@@ -8,6 +8,7 @@ from xpcore import gitx
 from xpcore.config import data_root, load_config, refuse, repo_root
 
 SEMVER = re.compile(r"v?(\d+)\.(\d+)\.(\d+)")
+NOTE = "changes/{}.md"
 
 
 def versioning(config=None, source=".xp/config.yml") -> str:
