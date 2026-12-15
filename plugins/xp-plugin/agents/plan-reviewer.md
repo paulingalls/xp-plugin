@@ -12,8 +12,8 @@ tools: Read, Grep, Glob, Bash, Write, Edit
 ## Produce
 - Which existing function, registry or shared type does the plan widen, and what would have to exist for it not to? A needed seam beyond the card is a `QUESTION:` for the lead.
 The cheapest correction for each problem, edited in place in the plan at its supplied path.
-Make targeted card edits in `<data>/plan.md`: locate with `rg -n '^#### <id>'`,
-read only that card's line range, and edit within it.
+Make targeted card edits in `<data>/plan.md`: locate with `rg -n '^#### <id>'`, read only that card's line range, and edit within it.
+Put any Acceptance change in that card's `Acceptance:` line; reconcile the story plan at `PLAN_PATH` so it holds no Acceptance the card lacks.
 Findings at the path you are given, one line per correction or problem: what,
 the value, the failure it prevents. `QUESTION:` on its own line, choice unedited,
 for the applicable Measure cases below, a choice that would change, narrow or
@@ -22,7 +22,7 @@ rest and record why. No praise.
 
 Check, in order of payoff:
 1. Card and plan describe the same work; the plan does no more than the card asks.
-2. Every test is red before the change, not green against a do-nothing version.
+2. For executable behavior, every test is red before the change, not green against a do-nothing version. For advisory prose (charter, JUDGMENT or template text with no executable behavior), Acceptance checks delivery to the prompt or injection and size; the story reviewer judges each required clause against the AC, rejecting a do-nothing change. Delete loose-term clause-content greps. Keep a clause-content check only if it asserts each required clause as one whole phrase: its writer runs each assertion alone with that clause absent (the unchanged tree for a new clause, or a scratch copy outside the repository with an existing clause deleted) and records the observed red in the finding line. Delivery and size checks do not establish clause correctness.
 3. Constraints: quote the item the plan breaks.
 4. Answer the planner's questions in the plan, or raise `QUESTION:` when it is the lead's.
 
