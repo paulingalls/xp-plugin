@@ -204,12 +204,6 @@ def test_selected_artifacts_and_statuses(tmp_path, monkeypatch, fake_retro):
         f"Lesson 1 (seen: prior:0, {owner}:1) -> #issue disposition; "
         "proposal: Replace the rule; sightings: S; cost: C; form: F",
     )
-    expected = expected.replace("- L4 [dropped]", "- L4 [proposed]")
-    expected = expected.replace(
-        f"Lesson 4 (seen: prior:0, {owner}:1) -> #issue disposition",
-        f"Lesson 4 (seen: prior:0, {owner}:1) -> #issue disposition; "
-        "proposal: Replace the rule; sightings: S; cost: C; form: F",
-    )
     expected = expected.replace(f"Lesson 3 (seen: prior:0, {owner}:1)", "Lesson 3 (seen: prior:0)")
     expected += (
         f"- L5 [proposed] Replacement for L3: Lesson 3 (seen: {owner}:1) -> "
