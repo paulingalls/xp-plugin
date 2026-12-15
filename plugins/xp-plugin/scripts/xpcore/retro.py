@@ -80,6 +80,8 @@ def validate(answer, markdown, records, issues=None):
         else:
             shape(sighting, ("lesson",))
             issue = (issues or {}).get(int(ref[1:]) if re.fullmatch(r"#[1-9]\d*", ref) else 0)
+            if lesson_issue(issue, "CLOSED") and issue["stateReason"] != "COMPLETED":
+                raise ValueError(f"lesson {ref} was dropped by the lead")
             if lesson_issue(issue, "CLOSED") and "(seen:" not in issue["title"]:
                 refs[ref] = words(f"Replacement for {ref}: {issue['title']}")
                 continue
@@ -261,7 +263,7 @@ def persist(path, candidate, target, result, refs, sighting):
             if sighting not in seen:
                 seen.append(sighting)
             proposals = [p for p in result["proposals"] if ref in p["lessons"]]
-            if proposals and status in ("sighting", "dropped"):
+            if proposals and status == "sighting":
                 status = "proposed"
                 why = " | ".join(f"proposal: {words(p['text'])}; {why_text(p)}" for p in proposals)
                 reason = why if reason == "not proposed" else f"{reason}; {why}"

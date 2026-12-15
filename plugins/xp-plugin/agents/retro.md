@@ -27,7 +27,7 @@ With GitHub enabled, sightings/proposals and closing comments are published: nam
 no people, emails, private paths, customer or user content in publishable text.
 Return only JSON:
 {"sightings":[{"lesson":"L3"},{"lesson":"#780"},{"lesson":"new:1","text":"New lesson"}],"proposals":[{"lessons":["L3","new:1"],"text":"Action","why":{"sightings":"Supporting sightings","cost":"What each cost","form":"Why this form over a cheaper fix"}}]}
-Use IDs, supplied closed lesson issues (#780), or unique new:<n> keys (nonblank single-line text without (seen:).
+Use IDs, supplied lesson issues closed as completed (#780), or unique new:<n> keys (nonblank single-line text without (seen:).
 Every proposal references returned sightings. With GitHub enabled only, optionally
 add "closures":[{"issue":224,"evidence":{"kind":"issue","ref":"#780"}}]. Request
 completion of open lesson issues only when supplied evidence proves the fix landed:
