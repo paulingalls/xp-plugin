@@ -298,7 +298,9 @@ def test_open_citation_and_rerun(publishing, monkeypatch, proposal, text):
         ]
 
 
-@pytest.mark.parametrize("invalid", ["open", "nonlesson", "absent", "marker", "dropped"])
+@pytest.mark.parametrize(
+    "invalid", ["open", "nonlesson", "absent", "marker", "dropped", "duplicate"]
+)
 def test_invalid_citation_preserves_answer(publishing, monkeypatch, capsys, invalid):
     snapshot, answer = closed_citation(publishing, monkeypatch)
     if invalid == "open":
@@ -307,8 +309,8 @@ def test_invalid_citation_preserves_answer(publishing, monkeypatch, capsys, inva
         snapshot["issues"][0]["labels"] = [{"name": "bug"}]
     elif invalid == "absent":
         snapshot["pages"] = [{"data": {"repository": {"issues": {"nodes": []}}}}]
-    elif invalid == "dropped":
-        snapshot["issues"][0]["stateReason"] = "NOT_PLANNED"
+    elif invalid in ("dropped", "duplicate"):
+        snapshot["issues"][0]["stateReason"] = {"dropped": "NOT_PLANNED"}.get(invalid, "DUPLICATE")
         answer["proposals"] = []
     else:
         snapshot["issues"][0]["title"] = "Bad (seen: injected)"
@@ -322,7 +324,9 @@ def test_invalid_citation_preserves_answer(publishing, monkeypatch, capsys, inva
     assert xp.main(["retro", "1"]) == 1
     error = capsys.readouterr().err
     assert "#780" in error
-    assert ("dropped by the lead" if invalid == "dropped" else "unknown lesson #780") in error
+    assert (
+        "dropped by the lead" if invalid in ("dropped", "duplicate") else "unknown lesson #780"
+    ) in error
     assert wiki_read(publishing) == original and previous.read_text() == "Previous retro"
     assert state(publishing)["issues"] == snapshot["issues"]
     assert not [
