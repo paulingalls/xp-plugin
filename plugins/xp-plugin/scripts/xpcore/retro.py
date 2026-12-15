@@ -245,7 +245,8 @@ def persist(path, candidate, target, result, refs, sighting):
                     (
                         k
                         for k, record in records.items()
-                        if record[1] in ("sighting", "proposed") and words(record[2]) == text
+                        if record[1] in ("sighting", "proposed", "dropped")
+                        and words(record[2]) == text
                     ),
                     "",
                 )

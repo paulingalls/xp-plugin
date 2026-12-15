@@ -34,7 +34,7 @@ completion of open lesson issues only when supplied evidence proves the fix land
 a supplied closed issue (issue, #780), supplied repository commit (commit, hex ID),
 or existing rule (rule, .xp/system.md: section or .xp/constraints.md: rule). Leave
 uncertain cases open; report completions/citations in Misses, Sightings or Proposals.
-Dropping is the human's ruling. No other fields, status, ledger path or identity.
+Lessons closed as not planned or marked [dropped] are the lead's ruling: no sighting under any key and no proposal. No other fields, status, ledger path or identity.
 ## Own
 The fresh retro only. Edit no repository file, ledger, issue or policy. Apply nothing;
 the CLI owns persistence, lesson IDs and closing issues as completed.
