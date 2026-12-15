@@ -1,6 +1,6 @@
 # Angle: what will the next change cost?
 
-For code the range touched, who must change next time?
+Measure findings against JUDGMENT's **Red, green, refactor** bullet.
 
 - **Did it copy a rule**, including a test that retypes it? Name the authoritative
   owner and every place the next rule change must edit.

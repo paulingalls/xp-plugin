@@ -4,6 +4,13 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.23.0
+
+- JUDGMENT names Beck's *Tidy First?* as the shared design standard; the design
+  angle and slate reviewer cite it.
+
+Release steps: none.
+
 ## v1.22.0
 
 - Hook logs record each invocation's HEAD. Retros receive failed output tails and
