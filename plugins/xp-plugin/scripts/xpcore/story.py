@@ -4,7 +4,7 @@ so a re-run does exactly what is missing and a deleted file re-runs its stage.""
 import re
 from pathlib import Path
 
-from xpcore import bundle, cards, config, gitx, hooks, launch, session, shared
+from xpcore import bundle, cards, config, gitx, hooks, launch, release, session, shared
 from xpcore.config import fail
 
 REVIEW = re.compile(r"review-(\d+)\.md")
@@ -155,12 +155,15 @@ def execute_stage(card: cards.Card, sdir: Path, wt: Path, base: str) -> None:
     handback, log_id = sdir / "handback.md", f"{card.id}-executor"
     latest = reviews(sdir)[-1][1] if reviews(sdir) else None
     findings = "\n\n".join(t for t in (_read(sdir / "plan-review.md"), _read(latest)) if t)
+    named = dict(CARD_ID=card.id, HANDBACK_PATH=str(handback))
+    if card.id.startswith("free-") and release.versioning() == "notes":
+        named["CHANGE_NOTE_PATH"] = f"changes/{gitx.current_branch(wt)}.md"
     text = bundle.prompt(
         "executor",
         card=card,
         plan=_read(sdir / "plan.md"),
         findings=findings,
-        paths=dict(CARD_ID=card.id, HANDBACK_PATH=str(handback)),
+        paths=named,
     )
     try:
         proc = run("executor", card, text, wt, log_id, override=card.executor)

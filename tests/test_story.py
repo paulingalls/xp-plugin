@@ -1,4 +1,5 @@
 import os
+import re
 import subprocess
 import sys
 
@@ -32,6 +33,10 @@ if role == "plan-reviewer":  # it edits the card and plan in place, after its fi
 if role == "executor" and not os.environ.get("FAKE_NO_COMMIT"):
     with open("feature.txt", "a") as out:
         out.write("x\\n")
+    if note := paths.get("CHANGE_NOTE_PATH"):
+        os.makedirs(os.path.dirname(note), exist_ok=True)
+        with open(note, "w") as out:
+            out.write("Bump: patch\\nRepair the widget.\\nRelease steps: none.\\n")
     subprocess.run(["git", "add", "-A"], check=True)
     subprocess.run(["git", "commit", "-qm", "feat"], check=True)
 if role == "reviewer" and os.environ.get("FAKE_REVIEW_COMMITS"):
@@ -441,3 +446,38 @@ def test_handback_question_stops_review_until_removed(repo, monkeypatch, capsys,
     monkeypatch.delenv("FAKE_HANDBACK_QUESTION")
     assert xp.main([command, name]) == 0
     assert roles(repo) == ["executor", "reviewer"]
+
+
+@pytest.mark.parametrize("mode", ["notes", "on", "off"])
+def test_free_executor_supplies_the_note_path_that_land_accepts(repo, mode):
+    root = repo.parent / "repo"
+    policy = root / ".xp/config.yml"
+    policy.write_text(
+        policy.read_text().replace("versioning: off", f"versioning: {mode}")
+        + "version_files: none\n"
+    )
+    git("add", "-A", cwd=root)
+    git("commit", "-qm", "configure publication", cwd=root)
+    plan = repo / "plan.md"
+    plan.write_text(
+        plan.read_text() + "\n## Free\n#### free-fix — Repair the widget!   [planned]\n"
+        "Files: widget.py\nAcceptance: true\n"
+    )
+    assert xp.main(["free", "fix"]) == 0
+    wt = repo / "worktrees/free-fix"
+    branch = git("branch", "--show-current", cwd=wt).stdout.strip()
+    assert branch == "free-fix-repair-the-widget"
+    section = (
+        (repo / "executor.prompt").read_text().split("===== Paths (<data> is DATA) =====\n")[1]
+    )
+    paths = dict(re.findall(r"^- ([A-Z_]+): (.+)$", section, re.M))
+    if mode != "notes":
+        assert "CHANGE_NOTE_PATH" not in paths and "changes/" not in section
+        assert not (wt / "changes").exists()
+        return
+    note = paths["CHANGE_NOTE_PATH"]
+    assert note == f"changes/{branch}.md"
+    assert (wt / note).is_file() and not (wt / "changes/free-fix.md").exists()
+    contents = (wt / note).read_text()
+    assert xp.main(["free", "land", "fix"]) == 0
+    assert git("show", f"HEAD:{note}", cwd=wt).stdout == contents
