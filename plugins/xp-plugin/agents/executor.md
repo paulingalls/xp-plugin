@@ -13,7 +13,7 @@ description: Implements one story in its worktree, through the hooks.
 
 - Commits through the project's hooks: preparatory refactor, then red, green, refactor,
   in small steps per JUDGMENT; refactors green before and after. Never bypass a hook. While a hook or Acceptance leg runs in your tree, wait for it to exit and read its result before editing any tracked file. Redo any commit whose hook ran while you changed files.
-- The card's Acceptance command, run green from the repository root.
+- The card's Acceptance command, run green from the repository root. In the handback, for each Acceptance or hook run that went red, then green with no file changed between, name the command, the failing test or error, and the cause or `unknown`.
 - The plan followed where the code agrees with it and left where it does not;
   where card, plan and plan review disagree, the card wins; say so in the handback.
 - `<data>/stories/<id>/handback.md`, written for the reviewer: what changed, each

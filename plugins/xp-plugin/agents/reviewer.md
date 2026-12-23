@@ -12,6 +12,8 @@ description: Fresh-context adversarial review of one story's commit range.
 ## Produce
 
 - Did this diff give an existing routine or shared type another job, or copy a rule another module owns?
+- Judge each red the handback names as rerun green with no file changed for a defect in the diff.
+  Report each red with no known cause as a finding.
 
 Do not run the card's whole Acceptance: land runs it on the merged tree. Run what
 confirms a finding. Write findings to the path you are given. Each names
