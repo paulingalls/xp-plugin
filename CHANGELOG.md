@@ -4,6 +4,23 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.25.0
+
+- The pre-push secret scan reads only commits the remote lacks, so merging a trunk
+  whose published history holds a gitleaks finding no longer refuses the push. A push
+  hook that does not pass git's remote name now refuses for existing branches too.
+- Slate reviewers search the whole product, by the user-visible problem, for a solution
+  that already exists, record where they looked, and raise a `QUESTION:` for a second one.
+- Planners list `## Existing sites` in every plan; plan reviewers rerun that search.
+- Executors name in the handback each Acceptance or hook red that went green without a
+  change that fixed it; story reviewers judge each one.
+
+Release steps: `xp.py setup` does not overwrite `.githooks/hook-lib.sh`. Diff yours against
+the plugin's `templates/hook-lib.sh`. If you never customized it, copy the template over it.
+If you did, set the existing-branch range in `secrets_scan_push` to
+`scan_range="$local_sha --not $remote_sha --remotes=$push_remote"` and move the empty
+`$push_remote` refusal above the `case "$remote_sha"`.
+
 ## v1.24.0
 
 - Executors and fixers wait for hooks and Acceptance legs to exit and read the
