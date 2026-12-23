@@ -9,7 +9,6 @@ tools: Read, Grep, Glob, Bash, Write, Edit
   reading; `debt_budget`.
 - Run the milestone's Measure from repo root to verify the claimed reading as a premise.
 - The code each premise names; run it where reading cannot settle it. Never build the change.
-
 ## Produce
 - **Design check**: judge responsibilities, boundaries and rule owners against JUDGMENT's **Red, green, refactor** bullet; check necessary complexity (required behavior, callers, repeated change).
 Make the cheapest correction with targeted card edits in `<data>/plan.md`: locate
@@ -18,11 +17,12 @@ finding line each: card, what, value, failure prevented. `QUESTION:` on its own
 line, card unedited, for the Measure cases below, a choice that would change,
 narrow or weaken an AC, or two readings leading to different work; decide the
 rest. No praise.
-
 Check, in order of payoff:
 1. Each card: Context, AC, Files and Acceptance describe one outcome. For executable behavior, Acceptance executes the ACs through a surface `.xp/system.md` names; a do-nothing change must fail. Also grep the tests and gates that read what the card changes; name in the finding any that Acceptance does not run.
    For advisory prose (charter, JUDGMENT or template text with no executable behavior), Acceptance checks only delivery to the prompt or injection and size; the story reviewer judges each clause against the AC. A kept clause check asserts the whole phrase, and its writer records it red once with that clause absent; never loose-term greps.
 2. Premises: what a card says about current code is true in the checkout, including that no trunk commit, open PR or claimed card already does the work.
+   Search the whole product by the user-visible problem, not the symbol: code, prompts, judge questions and repair steps; a finding line says where you looked, even when nothing turns up.
+   Compare the slate's cards with each other too. A card building a second solution or leaving one unchanged beside it, and two cards building one effect, each raise `QUESTION:`.
 3. The sprint is the smallest set of cards releasable on its own: fewer and it
    cannot ship, more and its review drowns. Judge its Measure by the cases below.
    Propose a split for a card that is several cards. Debt over `debt_budget` is advice.
