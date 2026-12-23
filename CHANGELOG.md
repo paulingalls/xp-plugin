@@ -4,6 +4,20 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.25.1
+
+- Push secret scans now read commits when the remote path or URL contains a space,
+  refusing outgoing secrets on existing and new branches. Clean pushes to existing
+  branches still exclude their published history.
+
+Release steps: setup does not overwrite existing hooks. Re-copy the installed
+plugin's `templates/hook-lib.sh` over an uncustomized `.githooks/hook-lib.sh`.
+For a customized library, replace its one `push_remote=` line with:
+
+```sh
+  push_remote="$(printf '%s' "$1" | tr ' ' '?')"
+```
+
 ## v1.25.0
 
 - The pre-push secret scan reads only commits the remote lacks, so merging a trunk

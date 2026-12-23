@@ -107,19 +107,39 @@ def test_push_excludes_published_trunk_but_refuses_outgoing_secret(consumer):
     assert remote_tip(git, remote) == merged
 
 
-def test_bare_path_push_excludes_existing_remote_branch(consumer):
+def test_spaced_bare_path_push_excludes_published_and_refuses_outgoing_secrets(consumer):
     _, remote, git, commit, install, _, _ = consumer
+    spaced_remote = remote.with_name("remote with space.git")
+    remote.rename(spaced_remote)
+    remote = spaced_remote
     commit("XP_SYNTHETIC_SECRET_PUBLISHED")
     commit("clean")
     git("push", str(remote), "HEAD:refs/heads/topic")
     git("fetch", str(remote), "topic:topic")
     git("checkout", "topic")
     tip = commit("new clean")
+    git("checkout", "-b", "secret")
+    secret = commit("XP_SYNTHETIC_SECRET_OUTGOING")
+    git("checkout", "topic")
     assert not git("for-each-ref", "refs/remotes").stdout
     install()
 
     pushed = git("push", str(remote), "topic", check=False)
     assert pushed.returncode == 0, pushed.stdout + pushed.stderr
+    assert remote_tip(git, remote) == tip
+
+    refused = git("push", str(remote), f"{secret}:refs/heads/topic", check=False)
+    assert refused.returncode != 0, refused.stdout + refused.stderr
+    assert "an outgoing commit carries a secret" in refused.stderr
+    assert remote_tip(git, remote) == tip
+
+    new_ref = ("--git-dir", str(remote), "show-ref", "--verify", "--quiet", "refs/heads/new-secret")
+    assert git(*new_ref, check=False).returncode == 1
+    refused = git("push", str(remote), f"{secret}:refs/heads/new-secret", check=False)
+    assert refused.returncode != 0, refused.stdout + refused.stderr
+    assert "an outgoing commit carries a secret" in refused.stderr
+    assert secret in refused.stdout + refused.stderr
+    assert git(*new_ref, check=False).returncode == 1
     assert remote_tip(git, remote) == tip
 
 
