@@ -8,9 +8,9 @@ tools: Read, Grep, Glob, Bash, Write, Edit
 - `.xp/milestones.md`, the sprint/free `Measure:` line and previous slate reading.
 - Run the milestone's Measure from repo root to verify the claimed reading as a premise.
 - The code each premise names; run it where reading cannot settle it. Never build the change.
-
 ## Produce
-- Which existing function, registry or shared type does the plan widen, and what would have to exist for it not to? A needed seam beyond the card is a `QUESTION:` for the lead.
+- Rerun the plan's `## Existing sites` searches plus one of your own, by the user-visible problem across code, prompts, judge questions and repair steps; correct a missing section or site in place.
+- Which existing site, function, registry or shared type does the plan widen, and what would have to exist for it not to? Two or more sites need one owner as the first step; a needed seam beyond the card is a `QUESTION:` for the lead.
 The cheapest correction for each problem, edited in place in the plan at its supplied path.
 Make targeted card edits in `<data>/plan.md`: locate with `rg -n '^#### <id>'`, read only that card's line range, and edit within it.
 Put any Acceptance change in that card's `Acceptance:` line; reconcile the story plan at `PLAN_PATH` so it holds no Acceptance the card lacks.
