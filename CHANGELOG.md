@@ -4,6 +4,15 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.25.2
+
+- Slate review asks who owns overlapping user outcomes even when rules, inputs or
+  eligibility differ, leaving older duplication untouched by the slate alone.
+- Each slate review question asks one decision and states the work each answer
+  changes.
+
+Release steps: none.
+
 ## v1.25.1
 
 - Push secret scans now read commits when the remote path or URL contains a space,
