@@ -5,7 +5,14 @@ import subprocess
 import sys
 
 import pytest
-from xpcore import launch
+from xpcore import config, launch
+
+CLAUDE_KEYS = (
+    "CLAUDE_ENV_FILE",
+    "BASH_DEFAULT_TIMEOUT_MS",
+    "BASH_MAX_TIMEOUT_MS",
+    "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS",
+)
 
 FAKE_CLAUDE = """\
 import json, os, sys
@@ -19,13 +26,14 @@ if prompt != "silent":
                       "total_cost_usd": 0.5, "result": json.dumps([prompt, env])}))
 """
 FAKE_CODEX = """\
-import json, sys
+import json, os, sys
 prompt = sys.stdin.read()
 print(json.dumps({"type": "thread.started", "thread_id": "th-1"}), flush=True)
-for text in ("draft", json.dumps([prompt, sys.argv[1:]])):
+env = {k: v for k, v in os.environ.items() if k in %r}
+for text in ("draft", json.dumps([prompt, sys.argv[1:], env])):
     item = {"type": "agent_message", "text": text}
     print(json.dumps({"type": "item.completed", "item": item}), flush=True)
-"""
+""" % (CLAUDE_KEYS,)
 
 
 @pytest.fixture
@@ -129,11 +137,61 @@ def test_run_agent_without_result_fails(project):
     assert proc.returncode == 1 and proc.stdout == "" and "story-007-executor.log" in proc.stderr
 
 
-def test_run_agent_codex_takes_last_message_and_widens(project, tmp_path, capsys):
+@pytest.mark.parametrize("inherited", [False, True])
+def test_claude_role_shell_env(project, tmp_path, monkeypatch, inherited):
+    for key in CLAUDE_KEYS:
+        monkeypatch.delenv(key, raising=False)
+    if inherited:
+        sentinel = tmp_path / "parent env.sh"
+        sentinel.write_text("")
+        monkeypatch.setenv("CLAUDE_ENV_FILE", str(sentinel))
+        monkeypatch.setenv("BASH_DEFAULT_TIMEOUT_MS", "12345")
+        monkeypatch.setenv("BASH_MAX_TIMEOUT_MS", "67890")
+    (tmp_path / "bin" / "claude").write_text(
+        f"#!{sys.executable}\n"
+        + r'''
+import json, os, signal, subprocess, sys
+sys.stdin.read()
+shell = subprocess.Popen(["bash", "-c", """
+if [ -n "$CLAUDE_ENV_FILE" ]; then . "$CLAUDE_ENV_FILE"; fi
+cat <<'E'
+heredoc
+E
+printf 'pipe\\n' | cat
+cat
+printf 'complete\\n'
+"""], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, start_new_session=True)
+try:
+    shell.wait(timeout=5)
+    status = "eof"
+except subprocess.TimeoutExpired:
+    status = "timeout"
+    os.killpg(shell.pid, signal.SIGKILL)
+    shell.wait()
+finally:
+    shell.stdin.close()
+output = shell.stdout.read()
+shell.stdout.close()
+result = [status, shell.returncode, output, os.environ.get("CLAUDE_ENV_FILE"),
+          os.environ.get("BASH_DEFAULT_TIMEOUT_MS"), os.environ.get("BASH_MAX_TIMEOUT_MS")]
+print(json.dumps({"type": "result", "result": json.dumps(result)}))
+'''
+    )
+    proc = launch.run_agent("executor", "probe", project, "shell-env")
+    result = json.loads(proc.stdout)
+    assert result[:3] == ["eof", 0, "heredoc\npipe\ncomplete\n"]
+    assert result[3] == str(config.plugin_root() / "scripts" / "role-env.sh")
+    assert result[4:] == (["12345", "67890"] if inherited else ["3600000", "14400000"])
+
+
+def test_run_agent_codex_takes_last_message_and_widens(project, tmp_path, capsys, monkeypatch):
+    for key in CLAUDE_KEYS:
+        monkeypatch.delenv(key, raising=False)
     tree = tmp_path / "wt"
     subprocess.run(["git", "worktree", "add", "-q", "-b", "s", str(tree)], cwd=project, check=True)
     proc = launch.run_agent("reviewer", "look", tree, "x")
-    prompt, argv = json.loads(proc.stdout)
+    prompt, argv, env = json.loads(proc.stdout)
+    assert env == {}
     assert proc.returncode == 0 and prompt == "look"
     assert argv[-3:] == ["--add-dir", str((project / ".git").resolve()), "-"]
     assert "codex sandbox: danger-full-access" in capsys.readouterr().err

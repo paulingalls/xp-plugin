@@ -21,7 +21,7 @@ SANDBOXES = {
 # (2 minutes) kills a project's long test command mid-run.
 CLAUDE_ENV = {
     "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1",
-    "BASH_DEFAULT_TIMEOUT_MS": str(4 * 3600 * 1000),
+    "BASH_DEFAULT_TIMEOUT_MS": str(3600 * 1000),
     "BASH_MAX_TIMEOUT_MS": str(4 * 3600 * 1000),
 }
 LIVE: set[subprocess.Popen] = set()
@@ -219,6 +219,8 @@ def run_agent(
     if posture := sandbox_line(argv):
         print(posture, file=sys.stderr)
     child_env = (CLAUDE_ENV if harness == "claude" else {}) | os.environ | {"XP_AGENT": role}
+    if harness == "claude":
+        child_env["CLAUDE_ENV_FILE"] = str(config.plugin_root() / "scripts" / "role-env.sh")
     path = hooks.log_path(log_id)
     print(f"live log: {path}", file=sys.stderr)
     with open(path, "a") as log:

@@ -4,6 +4,18 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.25.3
+
+- Claude roles close shell stdin so a reader after a heredoc sees EOF instead of
+  hanging. Heredocs and pipes still work.
+- A role's Bash default timeout is now one hour; the maximum remains four hours.
+  Limits already set in the lead's environment still win. A role command needing
+  more than an hour must pass its own `timeout` on the Bash call.
+- A Claude role's `CLAUDE_ENV_FILE` now names the plugin's shell env file,
+  replacing any value set in the lead's environment. Codex roles are unchanged.
+
+Release steps: none.
+
 ## v1.25.2
 
 - Slate review asks who owns overlapping user outcomes even when rules, inputs or
