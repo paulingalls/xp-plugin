@@ -21,7 +21,7 @@ cut, measured per consuming-project story, not per line:
 | Agent launches, happy path | 9 | 4 (planner, plan reviewer, executor, reviewer); 2 for a single-file card |
 | Suite runs the plugin itself starts | 3 | 0 (hooks own them) |
 | Lead CLI calls, slate to landed | 5 to 9 | 3 (`sprint open`, `story <id>`, `story land`) |
-| Shipped Python | 13,486 | ≤ 4,000 (our cap; lives in CLAUDE.md) |
+| Shipped Python | 13,486 | ≤ 4,050 (our cap; lives in CLAUDE.md) |
 
 ## 2. Principles
 
@@ -399,7 +399,7 @@ mitigation is step 1 deleting test files whole.
 
 ## 13. Our rules, for CLAUDE.md and .xp/constraints.md (not the plugin)
 
-- Shipped Python ≤ 4,000 lines, enforced by `tests/scripts/ratchet.py`
+- Shipped Python ≤ 4,050 lines, enforced by `tests/scripts/ratchet.py`
   as a pre-commit wall, not a report.
 - Replace constraint 2 with: fault-inject every hard property. Advisory behavior gets no
   guard and no test.

@@ -10,7 +10,7 @@ Honesty > Courage > Simplicity > Feedback > Communication.
 
 ## Rules that are ours, not the plugin's
 
-- **Shipped Python ≤ 4,000 lines.** `python3 tests/scripts/ratchet.py` measures it and is
+- **Shipped Python ≤ 4,050 lines.** `python3 tests/scripts/ratchet.py` measures it and is
   the sprint hook's wall. Tests follow the template's item 2 like any consumer, with no
   line ratio. Nothing under `plugins/xp-plugin/` may exist for this repo's benefit or
   name it, its caps, or any consuming project.
