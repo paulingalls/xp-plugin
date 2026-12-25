@@ -162,7 +162,7 @@ cat
 printf 'complete\\n'
 """], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, start_new_session=True)
 try:
-    shell.wait(timeout=1)
+    shell.wait(timeout=5)
     status = "eof"
 except subprocess.TimeoutExpired:
     status = "timeout"
