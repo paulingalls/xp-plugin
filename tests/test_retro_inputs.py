@@ -312,6 +312,7 @@ def test_selected_artifacts_and_statuses(tmp_path, monkeypatch, fake_retro, comm
         f"$ command\nxp-hook-head: {head}\nPRIVATE OUTPUT\n"
     )
     (logs / "story-b-acceptance.log").write_text("$ UNRELATED\n")
+    (logs / "story-a-b-acceptance.log").write_text("PREFIX NEIGHBOR\n")
     ledger = data / "lessons.md"
     seed = "# preserved\n- Lessons remain project context.\n" + "".join(
         f"- L{i} [{status}] Lesson {i} (seen: prior:0) -> #issue disposition\n"
@@ -364,6 +365,7 @@ def test_selected_artifacts_and_statuses(tmp_path, monkeypatch, fake_retro, comm
             else:
                 assert f"{name}.log" not in prompt
     assert "UNRELATED" not in prompt and "PRIVATE OUTPUT" not in prompt
+    assert "story-a-b-acceptance" not in prompt and "PREFIX NEIGHBOR" not in prompt
     assert "story-b-acceptance" not in prompt
     updated = ledger.read_text()
     expected = seed.replace("prior:0)", f"prior:0, {owner}:1)")

@@ -120,16 +120,7 @@ def validate(answer, markdown, records, issues=None):
 def hook_evidence(path) -> str:
     if not path.is_file():
         return f"{path.name}: absent"
-    records = []
-    runs = re.split(r"^\$ [^\n]+\nxp-hook-head: ([^\n]+)\n", path.read_text(), flags=re.M)
-    for head, output in zip(runs[1::2], runs[2::2], strict=True):
-        lines = output.splitlines()
-        exit_ = (
-            lines.pop().removeprefix("xp-hook-exit: ")
-            if lines and re.fullmatch(r"xp-hook-exit: -?\d+", lines[-1])
-            else "unknown"
-        )
-        records.append((exit_, head, lines))
+    records = hooks.record_runs(path)
     parts = []
     for index, (exit_, head, lines) in enumerate(records):
         parts.append(f"exit {exit_}; head {head}")
