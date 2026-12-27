@@ -142,11 +142,20 @@ def test_publication_retry_and_recovery(publishing, monkeypatch, capsys):
     assert "#224 lesson — A lesson" in output and "- L8 [proposed]" not in output
 
 
-def test_two_new_proposals(publishing, monkeypatch):
+def test_three_new_proposals(publishing, monkeypatch):
     two_proposals(monkeypatch)
+    answer = json.loads(os.environ["RETRO_RESULT"])
+    answer["proposals"][1]["text"] = "Keep evidence"
+    answer["sightings"].append({"lesson": "new:3", "text": "Third observation"})
+    answer["proposals"].append(
+        {**answer["proposals"][0], "lessons": ["new:3"], "text": "Remove the retry"}
+    )
+    monkeypatch.setenv("RETRO_RESULT", json.dumps(answer))
     assert xp.main(["retro", "1"]) == 0
-    assert len(state(publishing)["issues"]) == 2
-    assert all(f"; #{n}" in wiki_read(publishing) for n in (224, 225))
+    assert len(state(publishing)["issues"]) == 3
+    text = wiki_read(publishing)
+    assert all(f"; #{n}" in text for n in (224, 225, 226))
+    assert "Remove the retry" in text
 
 
 def test_removed_manual_command(publishing, capsys):
