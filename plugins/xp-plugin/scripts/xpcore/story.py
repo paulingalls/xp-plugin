@@ -42,6 +42,10 @@ def reviewed_sha(review: Path) -> str:
     return found[-1] if found else ""
 
 
+def stamp(path: Path, sha: str) -> None:
+    path.write_text(path.read_text().rstrip("\n") + f"\nreviewed: {sha}\n")
+
+
 def last_reviewed(sdir: Path) -> str:
     return next((sha for _, p in reversed(reviews(sdir)) if (sha := reviewed_sha(p))), "")
 
@@ -209,7 +213,7 @@ def review_round(card: cards.Card, sdir: Path, wt: Path, base: str) -> Path:
     run("reviewer", card, text, wt, log_id)
     expect(review, "reviewer", log_id, card.id)
     # The reviewer may commit fixes after writing; those commits are its own reviewed work.
-    review.write_text(f"{review.read_text().rstrip()}\n\nreviewed: {gitx.head(wt)}\n")
+    stamp(review, gitx.head(wt))
     print(f"{card.id}: review at {review}")
     print("\n".join(review.read_text().splitlines()[:40]))
     if commits := gitx.log_range(head, gitx.head(wt), cwd=wt):

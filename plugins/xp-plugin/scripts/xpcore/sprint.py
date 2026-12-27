@@ -18,7 +18,7 @@ from xpcore.config import (
     trunk,
 )
 from xpcore.land import detached, fetched_trunk, pull_request, release_commit, unreviewed_range
-from xpcore.story import QUESTION, QUESTION_ANSWER, reviewed_sha
+from xpcore.story import QUESTION, QUESTION_ANSWER, reviewed_sha, stamp
 
 
 def sprint_dir(sprint_id) -> Path:
@@ -173,7 +173,7 @@ def cmd_sprint_review(args) -> int:
             )
             agent("angle-reviewer", text, root, f"{branch}-reviewer-{n}-{angle.stem}", outs[angle])
         out = outs[angle]
-        out.write_text(out.read_text().rstrip("\n") + f"\nreviewed: {angle_head}\n")
+        stamp(out, angle_head)
         return out
 
     with ThreadPoolExecutor(max_workers=len(angles)) as pool:
@@ -223,7 +223,7 @@ def cmd_sprint_review(args) -> int:
             "reviewer", slate=slate, extra=extra, paths={"FINDINGS_PATH": str(out)}
         )
         agent("reviewer", text, root, f"{branch}-reviewer-{n}-fixes", out, strict=True)
-        out.write_text(out.read_text().rstrip("\n") + f"\nreviewed: {gitx.head(root)}\n")
+        stamp(out, gitx.head(root))
         summarize([out])
     print(f"fixer done; judge what it left open, then `xp.py sprint land {args.id}`")
     return 0
