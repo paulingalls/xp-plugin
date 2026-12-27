@@ -124,6 +124,21 @@ def next_round(folder: Path) -> int:
     return max((n for n, _ in review_files(folder)), default=0) + 1
 
 
+# Small fix passes rarely hide a silent defect, and a review of one mostly returns noise: under
+# this size the commits stay the lead's to read. A test file the pattern misses is counted.
+FIXES_REVIEW_AT = 150
+UNCOUNTED = re.compile(
+    r"(^|[/_.-])(tests?|specs?|e2e|fixtures?|benches|__snapshots__)([/_.-]|$)|conftest|\.mdx?$"
+)
+
+
+def fix_lines(before: str, tip: str, root: Path) -> int:
+    """Lines the fixer added plus deleted outside tests and Markdown, summed per commit."""
+    rows = gitx.git("log", "--numstat", "--format=", f"{before}..{tip}", cwd=root).splitlines()
+    counted = (r.split("\t") for r in rows if r and not UNCOUNTED.search(r.split("\t")[2]))
+    return sum(int(a) + int(d) for a, d, _ in counted if a != "-")
+
+
 def summarize(paths: list[Path]) -> None:
     for path in paths:
         body = [ln for ln in path.read_text().splitlines() if ln.strip()]
@@ -217,7 +232,10 @@ def cmd_sprint_review(args) -> int:
     if result.returncode:
         print(f"failed: the fixer exited {result.returncode}; read {hooks.log_path(log_id)}")
         return 1
-    if commits:
+    lines = fix_lines(before, tip, root) if commits else 0
+    if commits and lines < FIXES_REVIEW_AT:
+        print(f"no fixes review: {lines} lines outside tests and Markdown; read the fixer commits")
+    if lines >= FIXES_REVIEW_AT:
         out = folder / f"review-{n}.fixes.md"
         extra = (
             f"You are on {branch} at {root}; commit any reviewer-owned fixes here.\n\n"

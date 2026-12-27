@@ -7,9 +7,10 @@ per-sprint review reports.
 ## v1.26.0
 
 - Sprint review now has one reviewer read the commits its fixer made, written to
-  `review-<n>.fixes.md`. Each sprint review file records the commit it read, and the
-  release PR names any range committed after the last review as `unreviewed:`. Nothing
-  refuses: the lead reads the fixes review instead of each fixer commit.
+  `review-<n>.fixes.md`, when they change 150 or more lines outside tests and Markdown.
+  A smaller fix pass gets no fixes review: the lead reads those commits, and the release
+  PR names them. Each sprint review file records the commit it read, and the release PR
+  names any range committed after the last review as `unreviewed:`. Nothing refuses.
 - The retro's hook summary shows one record per hook run. Lines a project's own
   scripts print starting with `$ ` no longer split a run into records with a missing
   head or exit, and logs a project never writes (no `lifecycle_command`,

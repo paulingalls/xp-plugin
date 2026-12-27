@@ -16,7 +16,7 @@ def test_fixes_review_requires_a_successful_written_file(repo, monkeypatch, caps
 
     def run_agent(role, prompt, cwd, log_id):
         if role == "fixer":
-            commit(cwd, {"changed.txt": "fix"}, "fix")
+            commit(cwd, {"changed.txt": "fix\n" * 150}, "fix")
         if role == "reviewer":
             if returncode:
                 out.write_text("partial findings\n")
@@ -68,3 +68,49 @@ def test_sprint_land_discloses_commits_after_last_recorded_round(tmp_path, monke
     assert xp.main(["sprint", "land", "1"]) == 0
     lines = [line for line in gh.read_text().splitlines() if line.startswith("unreviewed:")]
     assert lines == [f"unreviewed: {seen[:10]}..{tip[:10]}"]
+
+
+@pytest.mark.parametrize(
+    ("commits", "reviewed"),
+    [
+        ([{"src/core.py": 149}], False),
+        ([{"src/core.py": 150}], True),
+        ([{"src/core.py": 100}, {"src/other.py": 60}], True),
+        ([{"src/latest/attestation.py": 150}], True),
+        (
+            [
+                {
+                    "src/video/follow_tests/body.rs": 400,
+                    "src/framing_tests.rs": 400,
+                    "tests/test_x.py": 400,
+                    "app/x.test.ts": 400,
+                    "e2e/login.spec.ts": 400,
+                    "docs/guide.md": 400,
+                    "src/core.py": 149,
+                }
+            ],
+            False,
+        ),
+    ],
+)
+def test_fixes_review_runs_only_for_a_large_fix_pass(repo, monkeypatch, capsys, commits, reviewed):
+    data = repo[1]
+    out = data / "sprints" / "1" / "review-1.fixes.md"
+    roles = []
+
+    def run_agent(role, prompt, cwd, log_id):
+        roles.append(role)
+        if role == "fixer":
+            for files in commits:
+                commit(cwd, {path: "x\n" * lines for path, lines in files.items()}, "fix")
+        if role == "reviewer":
+            out.write_text("no findings\n")
+        return subprocess.CompletedProcess([], 0, "finding\n", "")
+
+    monkeypatch.setattr(launch, "run_agent", run_agent)
+    assert xp.main(["sprint", "review", "1"]) == 0
+    output = capsys.readouterr().out
+    assert ("reviewer" in roles) is reviewed
+    assert out.exists() is reviewed
+    assert ("no fixes review: 149 lines outside tests and Markdown" in output) is not reviewed
+    assert "xp.py sprint land 1" in output

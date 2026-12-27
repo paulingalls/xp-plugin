@@ -9,8 +9,8 @@ Every card in the sprint is done or retired before close. Triage open bugs and
 debt from `recover`. With `versioning: on`, cut the release artifacts first: the
 version in every `version_files` entry and the first CHANGELOG heading. Run the sprint review,
 read the angle reviews, the fixes review when present, and the handback it prints.
-A clean fixer that commits gets one independent review of its committed range;
-a fixer that commits nothing gets no fixes review. Judge what the fix pass left
+A clean fixer whose commits change 150 or more lines outside tests and Markdown gets
+one independent review of its committed range; under that, read each fixer commit yourself. Judge what the fix pass left
 open: fix, drop with a reason, or debt under both JUDGMENT bars. Unmet ACs and release blockers are not
 waivable. The fixer's commits are yours to accept, change or revert. Land opens the
 release PR and names any unreviewed range after the last recorded review head

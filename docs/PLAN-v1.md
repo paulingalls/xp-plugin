@@ -238,9 +238,10 @@ the same range.
 Sprint review runs one reviewer per angle file: the other angles run in parallel, then
 test-vacuity runs alone. Uncommitted angle changes refuse review before the fixer,
 naming the checkout and Git status command to inspect. Findings are merged; the fixer
-gets one pass on the sprint branch. If it commits and exits clean, one independent
-reviewer reads the pinned angle-head..fixer-tip range into `review-<n>.fixes.md`;
-a no-commit fixer triggers no fixes review. Each angle file ends `reviewed: <sha>`
+gets one pass on the sprint branch. If it exits clean and its commits change 150 or
+more lines outside tests and Markdown, one independent reviewer reads the pinned
+angle-head..fixer-tip range into `review-<n>.fixes.md`; a smaller pass gets no fixes
+review, and the lead reads its commits (small passes rarely hide a silent defect). Each angle file ends `reviewed: <sha>`
 for the pinned head it read, including a security triage CLEAR file. The fixes file
 records the head after its reviewer, including reviewer-owned fixes. The lead reads
 the fixes review with the angle findings and handback and judges the commits.

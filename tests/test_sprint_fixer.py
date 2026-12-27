@@ -53,7 +53,7 @@ def test_review_lists_only_this_fixers_commits(repo, monkeypatch, capsys):
             excluded.append(git(cwd, "log", "-1", "--format=%h %s"))
         if role == "fixer":
             for subject in ["first fix", "second fix"]:
-                commit(cwd, {"changed.txt": subject}, subject)
+                commit(cwd, {"changed.txt": f"{subject}\n" * 80}, subject)
                 expected.append(git(cwd, "log", "-1", "--format=%h %s"))
             Path(
                 next(
