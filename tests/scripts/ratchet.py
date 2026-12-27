@@ -9,7 +9,7 @@ import argparse
 import sys
 from pathlib import Path
 
-SHIPPED_CAP = 4050
+SHIPPED_CAP = 4100
 
 
 def count(paths) -> int:

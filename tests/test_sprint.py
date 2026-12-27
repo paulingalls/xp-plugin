@@ -84,6 +84,7 @@ def test_land_tests_the_clean_tree_trial_merge_and_post_merge_skips_that_tree(
     assert hooklog.read_text() == "ran\n"
     assert f"--base main --head {branch} --title Sprint {identifier} --body " in gh.read_text()
     assert "v1.2.0" in gh.read_text() and "review-1.test-vacuity.md" in gh.read_text()
+    assert "unreviewed:" not in gh.read_text()
     tree = json.loads((folder / "land.json").read_text())["tested_tree"]
     detached, probe, tested, parents = hooklog.with_suffix(".log.head").read_text().splitlines()
     assert detached == "" and parents == f"{before} {target}"
@@ -338,10 +339,12 @@ def test_review_reads_the_trunk_merge_base(tmp_path, monkeypatch, capsys, origin
     if origin:
         git(root, "update-ref", "refs/remotes/origin/main", stale)
     assert xp.main(["sprint", "review", "range"]) == 0
+    tip = git(root, "rev-parse", "HEAD")
     reviews = [prompt for role, prompt in calls if role == "angle-reviewer"]
     assert reviews
     for prompt in reviews:
-        assert f"## Commit range {base}..HEAD" in prompt
+        assert f"## Commit range {base}..{tip}" in prompt
+        assert f"git diff {base}..{tip}`" in prompt
         files = prompt.split("### Files\n")[1].split("===== Paths")[0]
         assert "sprint.txt" in files
         assert "trunk.txt" not in files and "peer-later.txt" not in files

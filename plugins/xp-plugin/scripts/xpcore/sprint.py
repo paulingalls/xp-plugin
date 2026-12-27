@@ -17,8 +17,8 @@ from xpcore.config import (
     sprint_branch_name,
     trunk,
 )
-from xpcore.land import detached, fetched_trunk, pull_request, release_commit
-from xpcore.story import QUESTION, QUESTION_ANSWER
+from xpcore.land import detached, fetched_trunk, pull_request, release_commit, unreviewed_range
+from xpcore.story import QUESTION, QUESTION_ANSWER, reviewed_sha
 
 
 def sprint_dir(sprint_id) -> Path:
@@ -33,13 +33,15 @@ def on_branch(branch: str, root: Path) -> None:
         refuse(f"{root} has uncommitted changes; commit or discard them, then run again")
 
 
-def agent(role: str, text: str, root: Path, log_id: str, out: Path) -> Path:
-    """The agent may write `out` itself; if it did not, its final answer is the file."""
+def agent(role: str, text: str, root: Path, log_id: str, out: Path, *, strict=False) -> Path:
+    """Only callers without a strict findings-file contract may substitute stdout."""
     out.parent.mkdir(parents=True, exist_ok=True)
     result = launch.run_agent(role, text, root, log_id)
     if result.returncode:
         fail(f"{role} exited {result.returncode}; read {hooks.log_path(log_id)}")
     if not out.is_file():
+        if strict:
+            fail(f"{role} wrote no {out}; read {hooks.log_path(log_id)}")
         out.write_text(result.stdout + ("" if result.stdout.endswith("\n") else "\n"))
     return out
 
@@ -108,9 +110,19 @@ def cmd_sprint_open(args) -> int:
     return 0
 
 
+def review_files(folder: Path) -> list[tuple[int, Path]]:
+    found = [(int(p.name.split(".")[0][7:]), p) for p in folder.glob("review-*.*.md")]
+    return sorted(found, key=lambda item: (item[0], item[1].stem.endswith(".fixes"), item[1]))
+
+
 def next_round(folder: Path) -> int:
-    rounds = [int(p.name.split(".")[0][7:]) for p in folder.glob("review-*.*.md")]
-    return max(rounds, default=0) + 1
+    return max((n for n, _ in review_files(folder)), default=0) + 1
+
+
+def summarize(paths: list[Path]) -> None:
+    for path in paths:
+        body = [ln for ln in path.read_text().splitlines() if ln.strip()]
+        print(f"{path}: {len(body)} lines; {body[0] if body else 'empty'}")
 
 
 def cmd_sprint_review(args) -> int:
@@ -129,10 +141,11 @@ def cmd_sprint_review(args) -> int:
         print(f"would review {base}..{branch} by {', '.join(a.stem for a in angles)}, then fix")
         return 0
     triage = (load_config().get("roles") or {}).get("angle-triage") or ""
-    slate, extra = cards.sprint_slate(args.id), gitx.range_map(base, "HEAD", root)
+    angle_head = gitx.head(root)
+    slate, extra = cards.sprint_slate(args.id), gitx.range_map(base, angle_head, root)
 
     def review(angle: Path) -> Path:
-        context = extra
+        context, cleared = extra, False
         if triage and angle.stem == "security":
             decision = folder / f"triage-{n}.security.md"
             decision.unlink(missing_ok=True)
@@ -145,16 +158,23 @@ def cmd_sprint_review(args) -> int:
             )
             agent("angle-triage", text, root, f"{branch}-triage-{n}-security", decision)
             answer = decision.read_text()
-            if answer.split("\n", 1)[0] == "CLEAR":
+            cleared = answer.split("\n", 1)[0] == "CLEAR"
+            if cleared:
                 decision.replace(outs[angle])
-                return outs[angle]
-            context += f"\n\n## Triage sites\n{answer}\n\nEnd triage sites."
-        out = {"FINDINGS_PATH": str(outs[angle])}
-        text = bundle.prompt(
-            "angle-reviewer", slate=slate, angle=angle.read_text(), extra=context, paths=out
-        )
-        log_id = f"{branch}-reviewer-{n}-{angle.stem}"
-        return agent("angle-reviewer", text, root, log_id, outs[angle])
+            else:
+                context += f"\n\n## Triage sites\n{answer}\n\nEnd triage sites."
+        if not cleared:
+            text = bundle.prompt(
+                "angle-reviewer",
+                slate=slate,
+                angle=angle.read_text(),
+                extra=context,
+                paths={"FINDINGS_PATH": str(outs[angle])},
+            )
+            agent("angle-reviewer", text, root, f"{branch}-reviewer-{n}-{angle.stem}", outs[angle])
+        out = outs[angle]
+        out.write_text(out.read_text().rstrip("\n") + f"\nreviewed: {angle_head}\n")
+        return out
 
     with ThreadPoolExecutor(max_workers=len(angles)) as pool:
         try:
@@ -178,11 +198,10 @@ def cmd_sprint_review(args) -> int:
     text = bundle.prompt("fixer", slate=slate, findings=findings, extra=extra, paths=paths)
     before = gitx.head(root)
     result = launch.run_agent("fixer", text, root, log_id)
-    for path in written:
-        body = [ln for ln in path.read_text().splitlines() if ln.strip()]
-        print(f"{path}: {len(body)} lines; {body[0] if body else 'empty'}")
+    tip = gitx.head(root)
+    summarize(written)
     print(f"handback: {handback}{'' if handback.is_file() else ' (not written)'}")
-    if commits := gitx.log_range(before, "HEAD", root):
+    if commits := gitx.log_range(before, tip, root):
         print(f"fixer commits:\n{commits}")
     if gitx.is_dirty(root):
         refuse(
@@ -193,6 +212,19 @@ def cmd_sprint_review(args) -> int:
     if result.returncode:
         print(f"failed: the fixer exited {result.returncode}; read {hooks.log_path(log_id)}")
         return 1
+    if commits:
+        out = folder / f"review-{n}.fixes.md"
+        extra = (
+            f"You are on {branch} at {root}; commit any reviewer-owned fixes here.\n\n"
+            f"{gitx.range_map(angle_head, tip, root)}\n\n## Handback\n"
+            + (handback.read_text() if handback.is_file() else "(none)")
+        )
+        text = bundle.prompt(
+            "reviewer", slate=slate, extra=extra, paths={"FINDINGS_PATH": str(out)}
+        )
+        agent("reviewer", text, root, f"{branch}-reviewer-{n}-fixes", out, strict=True)
+        out.write_text(out.read_text().rstrip("\n") + f"\nreviewed: {gitx.head(root)}\n")
+        summarize([out])
     print(f"fixer done; judge what it left open, then `xp.py sprint land {args.id}`")
     return 0
 
@@ -232,7 +264,8 @@ def cmd_sprint_land(args) -> int:
     into = main if args.dry_run else fetched_trunk(main, root)  # before the wall reads tags
     from xpcore.notes import land_version
 
-    version = land_version("minor", root, branch, gitx.fork_point(branch, into, root), into)
+    base = gitx.fork_point(branch, into, root)
+    version = land_version("minor", root, branch, base, into)
     command = shlex.join(hooks.sprint_hook(root))
     if args.dry_run:
         proof = "run the sprint hook"
@@ -246,8 +279,14 @@ def cmd_sprint_land(args) -> int:
     land_json.write_text(json.dumps({"tested_tree": tree, "version": version}) + "\n")
     name = f"Release v{version}" if version else f"Sprint {args.id}"
     after = f"{name} is ready; after it merges, switch to any other branch and run"
-    reviews = sorted(p.name for p in sprint_dir(args.id).glob("review-*.md"))
-    body = f"{name}.\n\nReviews:\n" + "".join(f"- {r}\n" for r in reviews)
+    reviews = review_files(sprint_dir(args.id))
+    body = f"{name}.\n\nReviews:\n" + "".join(f"- {p.name}\n" for _, p in reviews)
+    # Only files the review writes are evidence: a lead's own review-<n>.*.md may quote a stamp.
+    wrote = {a.stem for a in (plugin_root() / "angles").glob("*.md")} | {"fixes"}
+    stamped = (reviewed_sha(p) for _, p in reversed(reviews) if p.name.split(".")[1] in wrote)
+    seen = next((sha for sha in stamped if sha), "")
+    if line := unreviewed_range(branch, base, seen, root):
+        body += f"\n{line}\n"
     if args.tested_by is not None:
         body += f"\nNot hook-verified at land: {args.tested_by}\n"
     after += f" `xp.py sprint post-merge {args.id}`"

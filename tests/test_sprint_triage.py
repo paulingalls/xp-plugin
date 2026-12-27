@@ -32,6 +32,7 @@ def test_sprint_security_triage(tmp_path, monkeypatch, capsys, answer):
     (data / "plan.md").write_text(slate)
     git(root, "switch", "-qc", "sprint-1")
     commit(root, {"site.py": "input()\n", "omitted.py": "print(1)\n"}, "two sites")
+    angle_head = git(root, "rev-parse", "HEAD")
     folder = data / "sprints" / "1"
     folder.mkdir(parents=True)
     triage_path = folder / "triage-1.security.md"
@@ -92,6 +93,7 @@ def test_sprint_security_triage(tmp_path, monkeypatch, capsys, answer):
             if clear and path.stem.endswith(".security")
             else (f"finding from sprint-1-reviewer-1-{path.stem.split('.')[1]}\n")
         )
+        expected = expected.rstrip("\n") + f"\nreviewed: {angle_head}\n"
         assert path.read_text() == expected
         assert path.name in prompt and expected in prompt
     report = capsys.readouterr().out

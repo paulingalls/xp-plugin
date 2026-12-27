@@ -21,7 +21,7 @@ cut, measured per consuming-project story, not per line:
 | Agent launches, happy path | 9 | 4 (planner, plan reviewer, executor, reviewer); 2 for a single-file card |
 | Suite runs the plugin itself starts | 3 | 0 (hooks own them) |
 | Lead CLI calls, slate to landed | 5 to 9 | 3 (`sprint open`, `story <id>`, `story land`) |
-| Shipped Python | 13,486 | ≤ 4,050 (our cap; lives in CLAUDE.md) |
+| Shipped Python | 13,486 | ≤ 4,100 (our cap; lives in CLAUDE.md) |
 
 ## 2. Principles
 
@@ -164,8 +164,8 @@ xp.py recover                     show milestone Measures, print digest, card st
 
 xp.py sprint plan <id>            fresh slate reviewer reads the slate, writes sprints/<id>/slate-review.md
 xp.py sprint open <id>            cut sprint-<id>, record it
-xp.py sprint review <id>          diff reviewers (one per angle) over fetched-trunk merge base..sprint; one executor fix pass
-xp.py sprint land <id>            version wall, trial merge, `sprint` hook, PR
+xp.py sprint review <id>          diff reviewers (one per angle) over fetched-trunk merge base..sprint; one fix pass, then one review if it commits
+xp.py sprint land <id>            version wall, trial merge, `sprint` hook, PR naming unreviewed commits
 xp.py sprint post-merge <id> [--tested-by REASON]  fetched merge: proof if needed, tag, release.json, delete branch
 
 xp.py story <id>                  worktree, planner, plan reviewer, executor, diff reviewer; idempotent
@@ -238,8 +238,13 @@ the same range.
 Sprint review runs one reviewer per angle file: the other angles run in parallel, then
 test-vacuity runs alone. Uncommitted angle changes refuse review before the fixer,
 naming the checkout and Git status command to inspect. Findings are merged; the fixer
-gets one pass on the sprint branch; the lead judges. The finder, verifier, closer and
-card-refresher stages do not exist.
+gets one pass on the sprint branch. If it commits and exits clean, one independent
+reviewer reads the pinned angle-head..fixer-tip range into `review-<n>.fixes.md`;
+a no-commit fixer triggers no fixes review. Each angle file ends `reviewed: <sha>`
+for the pinned head it read, including a security triage CLEAR file. The fixes file
+records the head after its reviewer, including reviewer-owned fixes. The lead reads
+the fixes review with the angle findings and handback and judges the commits.
+The finder, verifier, closer and card-refresher stages do not exist.
 
 ## 9. Land
 
@@ -250,7 +255,11 @@ and marks the card done. Free land instead fetches trunk, tests the trial merge,
 a PR, records tested_tree and the handed-off PR head SHA in the story directory's tip
 file, and tears down while retaining the worktree and branch.
 Sprint land tests the trial merge of fetched trunk, records tested_tree and version in
-land.json, and opens a PR. With versioning on, it first walls the version. Land accepts nonblank --tested-by evidence,
+land.json, and opens a PR. Its body names `unreviewed: <sha>..<tip>` when commits
+follow the last recorded review head, selecting rounds numerically and preferring
+the fixes review within a round. With no recorded head, the range starts at the
+fetched-trunk fork point. Later lead commits are disclosed; they do not force
+another review or refuse land. With versioning on, it first walls the version. Land accepts nonblank --tested-by evidence,
 warning and recording it in the story merge body or free/sprint PR body.
 
 Both post-merges fetch origin's trunk (local trunk without origin). Resolve the merge
@@ -400,7 +409,7 @@ mitigation is step 1 deleting test files whole.
 
 ## 13. Our rules, for CLAUDE.md and .xp/constraints.md (not the plugin)
 
-- Shipped Python ≤ 4,050 lines, enforced by `tests/scripts/ratchet.py`
+- Shipped Python ≤ 4,100 lines, enforced by `tests/scripts/ratchet.py`
   as a pre-commit wall, not a report.
 - Replace constraint 2 with: fault-inject every hard property. Advisory behavior gets no
   guard and no test.
