@@ -144,7 +144,8 @@ def test_question_stops_until_the_line_is_answered(
     source = sdir / filename
     assert f"{source}: QUESTION: which store?" in out
     assert "answer it in the card or in the file named with it" in out
-    assert "delete the QUESTION line from that file" in out
+    assert "rewrite the line in that file as `ANSWERED QUESTION: <question> -> <ruling>`" in out
+    assert "delete the QUESTION line" not in out
     assert f"delete {sdir / 'plan-review.md'}" in out
     assert roles(repo) == ["planner", "plan-reviewer"]
     assert not (sdir / "handback.md").exists()
@@ -153,8 +154,10 @@ def test_question_stops_until_the_line_is_answered(
 
     plan = repo / "plan.md"
     plan.write_text(plan.read_text().replace("Context: c.", "Context: c. Store: sqlite."))
-    source.write_text(source.read_text().replace("QUESTION: which store?", ""))
+    answer = "ANSWERED QUESTION: which store? -> sqlite"
+    source.write_text(source.read_text().replace("QUESTION: which store?", answer))
     assert xp.main(["story", "story-001"]) == 0
+    assert answer in source.read_text()
     assert roles(repo) == ["executor", "reviewer"]
     assert (sdir / "handback.md").is_file() and (sdir / "review-1.md").is_file()
     log = (repo / "logs" / "story-001-plan-reviewer.log").read_text()
@@ -315,14 +318,17 @@ def test_questions_in_both_sources_block_independently(repo, monkeypatch, capsys
     assert roles(repo) == ["planner", "plan-reviewer"]
     assert not (sdir / "handback.md").exists()
 
-    review.write_text(review.read_text().replace("**QUESTION:** which region?", ""))
+    region = "ANSWERED QUESTION: which region? -> west"
+    review.write_text(review.read_text().replace("**QUESTION:** which region?", region))
     assert xp.main(["story", "story-001"]) == 3
     out = capsys.readouterr().out
     assert f"{plan}: - QUESTION (lead): which store?" in out and "which region?" not in out
     assert roles(repo) == [] and not (sdir / "handback.md").exists()
 
-    plan.write_text(plan.read_text().replace("- QUESTION (lead): which store?", ""))
+    store = "ANSWERED QUESTION: which store? -> sqlite"
+    plan.write_text(plan.read_text().replace("- QUESTION (lead): which store?", store))
     assert xp.main(["story", "story-001"]) == 0
+    assert store in plan.read_text() and region in review.read_text()
     assert roles(repo) == ["executor", "reviewer"]
 
 
@@ -403,7 +409,7 @@ def assert_fix_next(out, data, card_id):
 
 
 @pytest.mark.parametrize("command,name", [("story", "story-001"), ("free", "blocked")])
-def test_handback_question_stops_review_until_removed(repo, monkeypatch, capsys, command, name):
+def test_handback_question_stops_review_until_answered(repo, monkeypatch, capsys, command, name):
     card_id = name if command == "story" else f"free-{name}"
     if command == "free":
         plan = repo / "plan.md"
@@ -422,18 +428,20 @@ def test_handback_question_stops_review_until_removed(repo, monkeypatch, capsys,
         f"delete {handback}",
         "re-run the executor",
         "when the work is unfinished",
-        "delete the QUESTION line",
+        f"rewrite the line in {handback} as `ANSWERED QUESTION: <question> -> <ruling>`",
         "committed part should be judged as it stands",
         f"xp.py {command} {name}",
     ):
         assert phrase in out
+    assert "delete the QUESTION line" not in out
     assert roles(repo) == (
         ["planner", "plan-reviewer", "executor"] if command == "story" else ["executor"]
     )
     assert not (sdir / "review-1.md").exists()
     assert xp.main([command, name]) == 3
     assert roles(repo) == [] and not (sdir / "review-1.md").exists()
-    handback.write_text(handback.read_text().replace("QUESTION: simulator unavailable", ""))
+    answer = "ANSWERED QUESTION: simulator unavailable -> judge committed work"
+    handback.write_text(handback.read_text().replace("QUESTION: simulator unavailable", answer))
     capsys.readouterr()
     assert xp.main([command, name]) == 0
     assert roles(repo) == ["reviewer"]
@@ -442,6 +450,7 @@ def test_handback_question_stops_review_until_removed(repo, monkeypatch, capsys,
     assert (sdir / "review-1.md").read_text().endswith(f"reviewed: {head}\n")
     prompt = (repo / "reviewer.prompt").read_text()
     assert " feature.txt " in prompt and "## Handback\nexecutor wrote this" in prompt
+    assert answer in handback.read_text() and answer in prompt
     handback.unlink()
     monkeypatch.delenv("FAKE_HANDBACK_QUESTION")
     assert xp.main([command, name]) == 0

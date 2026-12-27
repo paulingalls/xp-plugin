@@ -18,7 +18,7 @@ from xpcore.config import (
     trunk,
 )
 from xpcore.land import detached, fetched_trunk, pull_request, release_commit
-from xpcore.story import QUESTION
+from xpcore.story import QUESTION, QUESTION_ANSWER
 
 
 def sprint_dir(sprint_id) -> Path:
@@ -91,7 +91,8 @@ def cmd_sprint_open(args) -> int:
             + "\n".join(questions)
             + "\nask the human (a flat reading is the lead's own call); "
             "record the ruling in the card as `Lead decisions (slate review, <date>):`; "
-            f"delete the QUESTION line from {review}, then run `xp.py sprint open {args.id}` again"
+            f"rewrite the line in {review} as `{QUESTION_ANSWER}`, "
+            f"then run `xp.py sprint open {args.id}` again"
         )
     if args.dry_run:
         print(f"would record {branch} as the open sprint branch")
