@@ -119,6 +119,12 @@ def next_round(folder: Path) -> int:
     return max((n for n, _ in review_files(folder)), default=0) + 1
 
 
+def summarize(paths: list[Path]) -> None:
+    for path in paths:
+        body = [ln for ln in path.read_text().splitlines() if ln.strip()]
+        print(f"{path}: {len(body)} lines; {body[0] if body else 'empty'}")
+
+
 def cmd_sprint_review(args) -> int:
     branch, root, main = sprint_branch_name(args.id), repo_root(), trunk()
     on_branch(branch, root)
@@ -193,7 +199,10 @@ def cmd_sprint_review(args) -> int:
     before = gitx.head(root)
     result = launch.run_agent("fixer", text, root, log_id)
     tip = gitx.head(root)
-    commits = gitx.log_range(before, tip, root)
+    summarize(written)
+    print(f"handback: {handback}{'' if handback.is_file() else ' (not written)'}")
+    if commits := gitx.log_range(before, tip, root):
+        print(f"fixer commits:\n{commits}")
     if gitx.is_dirty(root):
         refuse(
             f"the fixer left uncommitted changes in {root}; commit or discard them there"
@@ -215,13 +224,7 @@ def cmd_sprint_review(args) -> int:
         )
         agent("reviewer", text, root, f"{branch}-reviewer-{n}-fixes", out, strict=True)
         out.write_text(out.read_text().rstrip("\n") + f"\nreviewed: {gitx.head(root)}\n")
-        written.append(out)
-    for path in written:
-        body = [ln for ln in path.read_text().splitlines() if ln.strip()]
-        print(f"{path}: {len(body)} lines; {body[0] if body else 'empty'}")
-    print(f"handback: {handback}{'' if handback.is_file() else ' (not written)'}")
-    if commits:
-        print(f"fixer commits:\n{commits}")
+        summarize([out])
     print(f"fixer done; judge what it left open, then `xp.py sprint land {args.id}`")
     return 0
 

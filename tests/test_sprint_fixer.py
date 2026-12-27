@@ -85,7 +85,7 @@ def test_review_lists_only_this_fixers_commits(repo, monkeypatch, capsys):
             assert path.read_text().endswith(f"reviewed: {angle_head}\n")
     assert f"{fixes}: 2 lines; independent finding" in output
     assert len(excluded) == 2
-    listed = output.split("fixer commits:\n", 1)[1].split("fixer done", 1)[0].splitlines()
+    listed = output.split("fixer commits:\n", 1)[1].split(f"{fixes}:", 1)[0].splitlines()
     assert listed == list(reversed(expected))
     for line in expected:
         assert output.count(line) == 1
@@ -107,5 +107,6 @@ def test_review_failure_names_the_log(repo, monkeypatch, capsys):
     output = capsys.readouterr().out
     assert f"read {repo[1] / 'logs' / 'sprint-1-fixer-1.log'}" in output
     assert "xp.py sprint land" not in output
+    assert "review-1.design.md: " in output and "fixer commits:\n" in output
     assert "reviewer" not in roles
     assert not (repo[1] / "sprints" / "1" / "review-1.fixes.md").exists()
