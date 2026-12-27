@@ -281,7 +281,10 @@ def cmd_sprint_land(args) -> int:
     after = f"{name} is ready; after it merges, switch to any other branch and run"
     reviews = review_files(sprint_dir(args.id))
     body = f"{name}.\n\nReviews:\n" + "".join(f"- {p.name}\n" for _, p in reviews)
-    seen = next((sha for _, p in reversed(reviews) if (sha := reviewed_sha(p))), "")
+    # Only files the review writes are evidence: a lead's own review-<n>.*.md may quote a stamp.
+    wrote = {a.stem for a in (plugin_root() / "angles").glob("*.md")} | {"fixes"}
+    stamped = (reviewed_sha(p) for _, p in reversed(reviews) if p.name.split(".")[1] in wrote)
+    seen = next((sha for sha in stamped if sha), "")
     if line := unreviewed_range(branch, base, seen, root):
         body += f"\n{line}\n"
     if args.tested_by is not None:

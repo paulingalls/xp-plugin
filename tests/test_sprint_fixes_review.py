@@ -56,6 +56,8 @@ def test_sprint_land_discloses_commits_after_last_recorded_round(tmp_path, monke
         if evidence != "legacy":
             old.write_text(f"old findings\nreviewed: {older}\n")
             (folder / "review-10.test-vacuity.md").write_text(f"angle\nreviewed: {angle}\n")
+            # The lead's walk record shares the review-<n>.<name>.md shape and quotes review output.
+            (folder / "review-10.walk.md").write_text(f"pasted\nreviewed: {'0' * 40}\n")
             seen = angle
             if evidence == "fixes":
                 (folder / "review-10.fixes.md").write_text(f"fixes\nreviewed: {fixes}\n")
