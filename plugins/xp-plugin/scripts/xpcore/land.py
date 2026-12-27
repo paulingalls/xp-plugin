@@ -102,8 +102,9 @@ def acceptance(card: cards.Card, cwd: Path, log_id: str, where: str, then: str) 
         refuse(f"Acceptance exited {rc} on {where}; read {hooks.log_path(log_id)}, {then}")
 
 
-def setup(path: Path, log_id: str, retry: str) -> None:
-    line, rc = hooks.project_command("worktree_setup", path, log_id)
+def setup(path: Path, slot: str, identity: str, retry: str) -> None:
+    log_id = hooks.slot_id(slot, identity)
+    line, rc = hooks.project_command(slot, path, identity)
     if rc:
         refuse(f"worktree_setup `{line}` exited {rc}; read {hooks.log_path(log_id)}; {retry}")
 
@@ -126,9 +127,9 @@ def accept(
         probe = gitx.probe_commit(tree, gitx.head(path), sha, cwd=path)
         with detached(path, probe):
             # Always: a branch that merged its target by hand still has spawn-time resources.
-            setup(path, f"{card.id}-land-setup", "fix the command and land again")
+            setup(path, "land", card.id, "fix the command and land again")
             where, then = f"{branch} merged with {target}", "fix it on the branch, then land again"
-            acceptance(card, path, f"{card.id}-acceptance", where, then)
+            acceptance(card, path, hooks.slot_id("acceptance", card.id), where, then)
     return tree
 
 
@@ -195,8 +196,8 @@ def finish_recorded(card: cards.Card) -> int:
 
 
 def teardown(card: cards.Card, path: Path) -> None:
-    log_id = f"{card.id}-worktree-teardown"
-    line, rc = hooks.project_command("worktree_teardown", path, log_id)
+    log_id = hooks.slot_id("teardown", card.id)
+    line, rc = hooks.project_command("teardown", path, card.id)
     if rc:
         print(
             f"warning: worktree_teardown `{line}` exited {rc}; read {hooks.log_path(log_id)};"
@@ -429,13 +430,11 @@ def cmd_free_post_merge(args) -> int:
             switch = shlex.join(["git", "-C", str(path), "switch", "-c", card.id + "-recovery"])
             recovery = f"fix on {branch}" if branch else f"run {switch}, fix"
             with detached(path, sha):
-                setup(
-                    path, f"{card.id}-post-merge-setup", "fix the command and run post-merge again"
-                )
+                setup(path, "post-setup", card.id, "fix the command and run post-merge again")
                 acceptance(
                     card,
                     path,
-                    f"{card.id}-post-merge",
+                    hooks.slot_id("post-acceptance", card.id),
                     f"{path} at {sha[:10]}",
                     f"{recovery}, review with xp.py story review {card.id}, run "
                     f"xp.py free land {args.id}, merge, then run "

@@ -285,8 +285,8 @@ def walk(card: cards.Card, base: str, dry: bool) -> int:
             made = not wt.is_dir()
             if made:
                 gitx.worktree_add(wt, branch, base, cwd=root)
-            log_id = f"{card.id}-worktree-setup"
-            line, rc = hooks.project_command("worktree_setup", wt, log_id)
+            log_id = hooks.slot_id("spawn", card.id)
+            line, rc = hooks.project_command("spawn", wt, card.id)
             if rc:
                 if made:
                     gitx.worktree_remove(wt, cwd=root)

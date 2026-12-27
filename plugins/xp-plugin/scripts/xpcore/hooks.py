@@ -128,17 +128,17 @@ def configured(key: str) -> str:
     return str(load_config().get(key) or "")
 
 
-def project_command(key: str, cwd: Path, log_id: str, *args: str) -> tuple[str, int]:
-    line = configured(key)
+def project_command(slot: str, cwd: Path, identity: str, *args: str) -> tuple[str, int]:
+    line = configured(SLOTS[slot][1])
     if not line:
         return "", 0
     command = f"{line} {shlex.join(args)}" if args else line
-    return line, run_acceptance(command, cwd, log_id)
+    return line, run_acceptance(command, cwd, slot_id(slot, identity))
 
 
 def lifecycle(event: str, identity: str, cwd: Path) -> None:
-    log_id = f"{identity}-{event}"
-    line, rc = project_command("lifecycle_command", cwd, log_id, event, identity)
+    log_id = slot_id(event, identity)
+    line, rc = project_command(event, cwd, identity, event, identity)
     if rc:
         refuse(
             f"lifecycle_command {event} `{line}` exited {rc}; read {log_path(log_id)},"

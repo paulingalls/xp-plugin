@@ -161,34 +161,19 @@ def inputs(identifier, slate, ledger):
             read(path)
 
     read(folder / "slate-review.md")
-    lifecycle = hooks.configured("lifecycle_command")
-    setup = hooks.configured("worktree_setup")
-    teardown = hooks.configured("worktree_teardown")
-    logs = [f"{identifier}-{event}" for event in ("sprint-open", "sprint-close") if lifecycle]
-    logs.append(f"sprint-{identifier}-sprint-hook")
+    logs = hooks.enabled_ids("sprint", identifier)
     for card in cards.read_cards(slate):
         story = data / "stories" / card.id
         read(story / "plan-review.md")
         rounds(story, "review-[0-9]*.md")
         read(story / "handback.md")
-        logs.extend(
-            f"{card.id}-{suffix}"
-            for command, suffix in (
-                (setup, "worktree-setup"),
-                (setup, "land-setup"),
-                (True, "acceptance"),
-                (lifecycle, "story-close"),
-                (teardown, "worktree-teardown"),
-            )
-            if command
-        )
+        logs.extend(hooks.enabled_ids("story", card.id))
     for pattern in ("review-[0-9]*.*.md", "triage-[0-9]*.*.md", "handback-[0-9]*.md"):
         rounds(folder, pattern)
     read(data / "session.md")
     parts.append(f"Lessons ledger:\n{ledger or 'absent'}")
     for name in logs:
-        path = data / "logs" / f"{name}.log"
-        parts.append(hook_evidence(path))
+        parts.append(hook_evidence(hooks.log_path(name)))
     return "\n\n".join(parts)
 
 

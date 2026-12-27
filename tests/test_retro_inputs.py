@@ -1,11 +1,16 @@
 import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 import xp
-from test_land import commit, fake_gh, git
+from test_land import commit, fake_gh, git, make_project
 from test_retro import released, result
 from test_retro_filing import state
 from test_sprint import merge_on_trunk
+from test_story import FAKE
 from xpcore import gitx, hooks, retro, shared
 
 pytest_plugins = ["test_retro_filing", "test_sprint"]
@@ -395,3 +400,90 @@ def test_selected_artifacts_and_statuses(tmp_path, monkeypatch, fake_retro, comm
     assert ledger.read_text().endswith(
         f"- L6 [sighting] Replacement for L3: Lesson 3 (seen: {owner}:1) -> not proposed\n"
     )
+
+
+def test_hook_slot_rename_reaches_retro(tmp_path, monkeypatch, fake_retro):
+    plugin = tmp_path / "plugin"
+    shutil.copytree(
+        Path(hooks.__file__).parents[2], plugin, ignore=shutil.ignore_patterns("__pycache__")
+    )
+    source = plugin / "scripts/xpcore/hooks.py"
+    text = source.read_text()
+    templates = (
+        "{id}-sprint-open",
+        "{id}-sprint-close",
+        "sprint-{id}-sprint-hook",
+        "{id}-worktree-setup",
+        "{id}-land-setup",
+        "{id}-acceptance",
+        "{id}-story-close",
+        "{id}-worktree-teardown",
+    )
+    for index, template in enumerate(templates):
+        assert f'"{template}"' in text
+        text = text.replace(f'"{template}"', f'"{{id}}-renamed-{index}"')
+    source.write_text(text)
+    root, data = make_project(
+        tmp_path,
+        monkeypatch,
+        config=(
+            "versioning: off\ngithub_issues: off\nlifecycle_command: true\n"
+            "worktree_setup: true\nworktree_teardown: true\n"
+            "roles:\n  executor: claude/s\n  reviewer: claude/s\n"
+        ),
+    )
+    fake_gh(tmp_path, monkeypatch)
+    harness = tmp_path / "bin/claude"
+    harness.write_text(f"#!{sys.executable}\n{FAKE}")
+    harness.chmod(0o755)
+    (data / "plan.md").write_text(
+        "## Sprint 1 — s\n#### story-001 — widget [planned]\nFiles: feature.txt\nAcceptance: true\n"
+    )
+    commit(root, {".githooks/sprint": "#!/bin/sh\nexit 0\n"}, "hook")
+    (root / ".githooks/sprint").chmod(0o755)
+    git(root, "add", "-A")
+    git(root, "commit", "-qm", "executable hook")
+    git(root, "push", "-q", "origin", "main")
+    git(root, "switch", "-qc", "sprint-1")
+
+    def cli(*args):
+        proc = subprocess.run(
+            [sys.executable, str(plugin / "scripts/xp.py"), *args],
+            cwd=root,
+            capture_output=True,
+            text=True,
+        )
+        assert proc.returncode == 0, proc.stdout + proc.stderr
+
+    cli("sprint", "open", "1")
+    cli("story", "story-001")
+    cli("story", "land", "story-001")
+    cli("sprint", "land", "1")
+    git(root, "switch", "-q", "main")
+    commit(root, {"trunk.txt": "new tree\n"}, "advance trunk")
+    merge_on_trunk(root)
+    harness.write_text((tmp_path / "retro-bin/claude").read_text())
+    cli("sprint", "post-merge", "1")
+    expected = (
+        "1-renamed-0",
+        "1-renamed-1",
+        "1-renamed-2",
+        "story-001-renamed-3",
+        "story-001-renamed-4",
+        "story-001-renamed-5",
+        "story-001-renamed-6",
+        "story-001-renamed-7",
+    )
+    prompt = (fake_retro / "retro-prompt").read_text()
+    positions = []
+    for name in expected:
+        assert (data / "logs" / f"{name}.log").is_file(), name
+        positions.append(prompt.index(f"{name}.log: exit 0; head "))
+    assert positions == sorted(positions)
+    suite = prompt[positions[2] : positions[3]]
+    assert suite.count("exit 0; head ") == 2
+    for template in templates:
+        identity = "1" if template in templates[:3] else "story-001"
+        old = template.format(id=identity)
+        assert f"{old}.log" not in prompt
+        assert not (data / "logs" / f"{old}.log").exists()
