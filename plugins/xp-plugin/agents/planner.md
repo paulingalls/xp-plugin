@@ -17,15 +17,17 @@ tools: Read, Grep, Glob, Bash, Write
 ## Produce
 
 `<data>/stories/<id>/plan.md`: what is necessary and sufficient for a capable
-executor, red first, with no prose about why.
+executor, red first, with concise steps and the required rationales.
 
 - An `## Existing sites` section: `file:line` for every repository site already doing
-  what the card adds or changes, or `none`; record the searches run in either case.
+  what the card adds or changes, and each test already exercising that behavior by name
+  and `file:line`; say `none` separately for sites and tests. Record the searches run.
   With two or more sites, make one owner the first step, or raise `QUESTION:` when
   consolidation exceeds the card.
 - Per acceptance criterion: the smallest change that leaves each rule with one owner;
-  where the behavior lives and what it must not import; and the test that goes red
-  before it. A test that passes against a do-nothing implementation has no red.
+  where the behavior lives, why each introduced rule belongs in its named owner, and what it must not import;
+  and the test that goes red before it. Where an existing test covers the behavior, name
+  and extend it instead of adding one beside it. A test that passes against a do-nothing implementation has no red.
   Within the card's Files, name the preparatory refactor needed (or none and why)
   and what the refactor after green leaves better.
 - Do not restate the card's AC or Acceptance. A correction to either or to a
