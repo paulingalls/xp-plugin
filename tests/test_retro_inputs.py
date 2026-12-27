@@ -6,7 +6,7 @@ from test_land import commit, fake_gh, git
 from test_retro import released, result
 from test_retro_filing import state
 from test_sprint import merge_on_trunk
-from xpcore import gitx, hooks, retro
+from xpcore import gitx, hooks, retro, shared
 
 pytest_plugins = ["test_retro_filing", "test_sprint"]
 
@@ -120,13 +120,16 @@ def test_local_mode_has_no_github_calls(publishing, monkeypatch, setting):
 
 def test_hook_head_uses_cwd_before_process(tmp_path, monkeypatch, fake_retro):
     root, _, _ = released(tmp_path, monkeypatch)
+    config = root / ".xp/config.yml"
+    config.write_text(config.read_text() + "\nlifecycle_command: true\n")
     work = tmp_path / "work"
     git(root, "worktree", "add", "-qb", "hook-work", str(work))
     head = commit(work, {"work": "different"}, "worktree head")
     assert head != git(root, "rev-parse", "HEAD")
     assert (
         hooks.run_acceptance(
-            "git commit --allow-empty -qm advanced; printf FINAL_WITHOUT_NEWLINE; exit 23",
+            "git commit --allow-empty -qm advanced; printf '$ nested one\\n$ nested two\\n'; "
+            "printf FINAL_WITHOUT_NEWLINE; exit 23",
             work,
             "1-sprint-close",
         )
@@ -138,12 +141,17 @@ def test_hook_head_uses_cwd_before_process(tmp_path, monkeypatch, fake_retro):
     assert lines[-2:] == ["FINAL_WITHOUT_NEWLINE", "xp-hook-exit: 23"]
     assert xp.main(["retro", "1"]) == 0
     prompt = (fake_retro / "retro-prompt").read_text()
-    assert f"exit 23; head {head}" in prompt
+    summary = prompt.split("1-sprint-close.log: ", 1)[1].split("\n\n", 1)[0]
+    assert summary.count("; head ") == 1
+    assert f"exit 23; head {head}" in summary
+    assert "$ nested one\n$ nested two" in summary
     assert "FINAL_WITHOUT_NEWLINE" in prompt
 
 
 def test_unborn_hook_head(tmp_path, monkeypatch, fake_retro):
     root, _, _ = released(tmp_path, monkeypatch)
+    config = root / ".xp/config.yml"
+    config.write_text(config.read_text() + "\nlifecycle_command: true\n")
     unborn = tmp_path / "unborn"
     git(root, "init", "-q", str(unborn))
     assert hooks.run_acceptance("echo UNBORN_RAN; exit 23", unborn, "1-sprint-close") == 23
@@ -160,6 +168,7 @@ def test_fixed_hook_red_evidence(repo, tmp_path, monkeypatch, fake_retro):
         root,
         {
             ".githooks/sprint": "#!/bin/sh\n"
+            "printf '$ nested one\\n$ nested two\\n'\n"
             "if test -f fixed; then echo GREEN_ONLY; exit 0; fi\n"
             "echo EARLY_SENTINEL\ni=1; while test $i -le 25; do echo failure-$i; i=$((i+1)); done\n"
             "exit 23\n"
@@ -184,7 +193,12 @@ def test_fixed_hook_red_evidence(repo, tmp_path, monkeypatch, fake_retro):
     assert xp.main(["sprint", "post-merge", "1"]) == 0
     assert xp.main(["retro", "1"]) == 0
     prompt = (fake_retro / "retro-prompt").read_text()
-    assert f"exit 23; head {heads[0]}" in prompt
+    assert [line for line in prompt.splitlines() if "; head " in line] == [
+        f"sprint-1-sprint-hook.log: exit 23; head {heads[0]}",
+        f"exit 23; head {heads[1]}",
+        f"exit 0; head {heads[2]}",
+    ]
+    assert "commits between unavailable" not in prompt
     assert "\n".join(f"failure-{i}" for i in range(6, 26)) in prompt
     assert "failure-5\n" not in prompt
     assert "EARLY_SENTINEL" not in prompt and "GREEN_ONLY" not in prompt
@@ -230,16 +244,152 @@ def test_hook_retry_without_project_commit(repo, tmp_path, monkeypatch, fake_ret
     assert "trunk-only change" not in prompt
 
 
-def test_legacy_hook_heads(tmp_path, monkeypatch, fake_retro):
+@pytest.mark.parametrize(
+    "content", ["", "$ old red\nlegacy failure\nxp-hook-exit: 23\n$ old green\nxp-hook-exit: 0\n"]
+)
+def test_hook_without_recorded_run(tmp_path, monkeypatch, fake_retro, content):
     _, _, _ = released(tmp_path, monkeypatch)
-    hooks.log_path("1-sprint-close").write_text(
-        "$ old red\nlegacy failure\nxp-hook-exit: 23\n$ old green\nxp-hook-exit: 0\n"
+    hooks.log_path("sprint-1-sprint-hook").write_text(content)
+    assert xp.main(["retro", "1"]) == 0
+    prompt = (fake_retro / "retro-prompt").read_text()
+    assert "sprint-1-sprint-hook.log: no recorded run" in prompt
+    assert "; head " not in prompt and "legacy failure" not in prompt
+    assert "commits between unavailable" not in prompt
+    assert "\nno commit between " not in prompt
+    assert "slate-review.md: absent" in prompt
+
+
+@pytest.mark.parametrize(
+    "commands",
+    [
+        (None, None, None),
+        ("", "", ""),
+        ("true", None, None),
+        (None, "true", None),
+        (None, None, "true"),
+    ],
+)
+def test_selected_artifacts_and_statuses(tmp_path, monkeypatch, fake_retro, commands):
+    root, data, folder = released(tmp_path, monkeypatch)
+    config = root / ".xp/config.yml"
+    keys = ("lifecycle_command", "worktree_setup", "worktree_teardown")
+    config.write_text(
+        config.read_text()
+        + "".join(
+            f"\n{key}: {value}\n"
+            for key, value in zip(keys, commands, strict=True)
+            if value is not None
+        )
+    )
+    owner = shared.owner()
+    git(root, "remote", "remove", "origin")
+    (data / "plan.md").write_text(
+        "## Sprint 1 — retro\n#### story-a — a [done]\n"
+        "Files: a\nAcceptance: true\n## Sprint 2 — other\n#### story-b — b [done]\n"
+    )
+    story = data / "stories/story-a"
+    story.mkdir(parents=True)
+    for directory, names in (
+        (story, ["plan-review.md", "review-1.md", "review-2.md", "handback.md"]),
+        (
+            folder,
+            [
+                "slate-review.md",
+                "review-1.design.md",
+                "review-2.security.md",
+                "triage-2.security.md",
+                "handback-1.md",
+            ],
+        ),
+    ):
+        for name in names:
+            (directory / name).write_text(f"Evidence {name}")
+    (data / "session.md").write_text("Session evidence")
+    logs = data / "logs"
+    logs.mkdir()
+    head = git(root, "rev-parse", "HEAD")
+    (logs / "story-a-acceptance.log").write_text(
+        f"$ command\nxp-hook-head: {head}\nPRIVATE OUTPUT\n"
+    )
+    (logs / "story-b-acceptance.log").write_text("$ UNRELATED\n")
+    ledger = data / "lessons.md"
+    seed = "# preserved\n- Lessons remain project context.\n" + "".join(
+        f"- L{i} [{status}] Lesson {i} (seen: prior:0) -> #issue disposition\n"
+        for i, status in enumerate(("sighting", "proposed", "applied", "dropped"), 1)
+    )
+    ledger.write_text(seed)
+    monkeypatch.setenv(
+        "RETRO_RESULT",
+        json.dumps(
+            {
+                "sightings": [{"lesson": f"L{i}"} for i in range(1, 5)],
+                "proposals": [
+                    {
+                        "lessons": ["L1", "L3", "L4"],
+                        "text": "Replace the rule",
+                        "why": {"sightings": "S", "cost": "C", "form": "F"},
+                    }
+                ],
+            }
+        ),
     )
     assert xp.main(["retro", "1"]) == 0
     prompt = (fake_retro / "retro-prompt").read_text()
-    assert "exit 23; head unrecorded" in prompt
-    assert "exit 0; head unrecorded" in prompt
-    assert prompt.index("exit 23;") < prompt.index("exit 0;")
-    assert "legacy failure" in prompt
-    assert "\nno commit between " not in prompt
-    assert "slate-review.md: absent" in prompt
+    for evidence in (
+        "stories/story-a/plan-review.md:",
+        "Evidence plan-review.md",
+        "Evidence review-2.md",
+        "Evidence handback.md",
+        "Evidence review-1.design.md",
+        "Evidence handback-1.md",
+        "Evidence slate-review.md",
+        "Evidence triage-2.security.md",
+        "Session evidence",
+        f"story-a-acceptance.log: exit unknown; head {head}",
+    ):
+        assert evidence in prompt
+    assert "sprint-1-sprint-hook.log: absent" in prompt
+    for command, names in zip(
+        commands,
+        (
+            ("1-sprint-open", "1-sprint-close", "story-a-story-close"),
+            ("story-a-worktree-setup", "story-a-land-setup"),
+            ("story-a-worktree-teardown",),
+        ),
+        strict=True,
+    ):
+        for name in names:
+            if command:
+                assert f"{name}.log: absent" in prompt
+            else:
+                assert f"{name}.log" not in prompt
+    assert "UNRELATED" not in prompt and "PRIVATE OUTPUT" not in prompt
+    assert "story-b-acceptance" not in prompt
+    updated = ledger.read_text()
+    expected = seed.replace("prior:0)", f"prior:0, {owner}:1)")
+    expected = expected.replace("- L1 [sighting]", "- L1 [proposed]")
+    expected = expected.replace(
+        f"Lesson 1 (seen: prior:0, {owner}:1) -> #issue disposition",
+        f"Lesson 1 (seen: prior:0, {owner}:1) -> #issue disposition; "
+        "proposal: Replace the rule; sightings: S; cost: C; form: F",
+    )
+    expected = expected.replace(f"Lesson 3 (seen: prior:0, {owner}:1)", "Lesson 3 (seen: prior:0)")
+    expected += (
+        f"- L5 [proposed] Replacement for L3: Lesson 3 (seen: {owner}:1) -> "
+        "proposal: Replace the rule; sightings: S; cost: C; form: F\n"
+    )
+    assert updated == expected
+    ledger.write_text(seed)
+    monkeypatch.setenv("RETRO_RESULT", '{"sightings":[{"lesson":"L3"}],"proposals":[]}')
+    assert xp.main(["retro", "1"]) == 0
+    replacement = ledger.read_text()
+    assert replacement == seed + (
+        f"- L5 [sighting] Replacement for L3: Lesson 3 (seen: {owner}:1) -> not proposed\n"
+    )
+    assert xp.main(["retro", "1"]) == 0
+    assert ledger.read_text() == replacement
+    ledger.write_text(replacement.replace("- L5 [sighting]", "- L5 [applied]"))
+    assert xp.main(["retro", "1"]) == 0
+    assert ledger.read_text().endswith(
+        f"- L6 [sighting] Replacement for L3: Lesson 3 (seen: {owner}:1) -> not proposed\n"
+    )
