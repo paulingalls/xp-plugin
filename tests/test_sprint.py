@@ -338,10 +338,12 @@ def test_review_reads_the_trunk_merge_base(tmp_path, monkeypatch, capsys, origin
     if origin:
         git(root, "update-ref", "refs/remotes/origin/main", stale)
     assert xp.main(["sprint", "review", "range"]) == 0
+    tip = git(root, "rev-parse", "HEAD")
     reviews = [prompt for role, prompt in calls if role == "angle-reviewer"]
     assert reviews
     for prompt in reviews:
-        assert f"## Commit range {base}..HEAD" in prompt
+        assert f"## Commit range {base}..{tip}" in prompt
+        assert f"git diff {base}..{tip}`" in prompt
         files = prompt.split("### Files\n")[1].split("===== Paths")[0]
         assert "sprint.txt" in files
         assert "trunk.txt" not in files and "peer-later.txt" not in files

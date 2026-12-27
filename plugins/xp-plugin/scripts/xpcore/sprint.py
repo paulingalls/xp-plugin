@@ -129,10 +129,11 @@ def cmd_sprint_review(args) -> int:
         print(f"would review {base}..{branch} by {', '.join(a.stem for a in angles)}, then fix")
         return 0
     triage = (load_config().get("roles") or {}).get("angle-triage") or ""
-    slate, extra = cards.sprint_slate(args.id), gitx.range_map(base, "HEAD", root)
+    angle_head = gitx.head(root)
+    slate, extra = cards.sprint_slate(args.id), gitx.range_map(base, angle_head, root)
 
     def review(angle: Path) -> Path:
-        context = extra
+        context, cleared = extra, False
         if triage and angle.stem == "security":
             decision = folder / f"triage-{n}.security.md"
             decision.unlink(missing_ok=True)
@@ -145,16 +146,23 @@ def cmd_sprint_review(args) -> int:
             )
             agent("angle-triage", text, root, f"{branch}-triage-{n}-security", decision)
             answer = decision.read_text()
-            if answer.split("\n", 1)[0] == "CLEAR":
+            cleared = answer.split("\n", 1)[0] == "CLEAR"
+            if cleared:
                 decision.replace(outs[angle])
-                return outs[angle]
-            context += f"\n\n## Triage sites\n{answer}\n\nEnd triage sites."
-        out = {"FINDINGS_PATH": str(outs[angle])}
-        text = bundle.prompt(
-            "angle-reviewer", slate=slate, angle=angle.read_text(), extra=context, paths=out
-        )
-        log_id = f"{branch}-reviewer-{n}-{angle.stem}"
-        return agent("angle-reviewer", text, root, log_id, outs[angle])
+            else:
+                context += f"\n\n## Triage sites\n{answer}\n\nEnd triage sites."
+        if not cleared:
+            text = bundle.prompt(
+                "angle-reviewer",
+                slate=slate,
+                angle=angle.read_text(),
+                extra=context,
+                paths={"FINDINGS_PATH": str(outs[angle])},
+            )
+            agent("angle-reviewer", text, root, f"{branch}-reviewer-{n}-{angle.stem}", outs[angle])
+        out = outs[angle]
+        out.write_text(out.read_text().rstrip("\n") + f"\nreviewed: {angle_head}\n")
+        return out
 
     with ThreadPoolExecutor(max_workers=len(angles)) as pool:
         try:
