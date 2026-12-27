@@ -4,6 +4,14 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.26.1
+
+- No behaviour change. The retro now takes each hook log's name, the config key that gates
+  it and the run-record format from the module that writes them, so a change to a hook
+  writer can no longer leave the retro reading a log as absent or a run as unrecorded.
+
+Release steps: none.
+
 ## v1.26.0
 
 - Sprint review now has one reviewer read the commits its fixer made, written to
