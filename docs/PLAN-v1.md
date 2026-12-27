@@ -204,10 +204,11 @@ harnesses. constraints.md and system.md are passed in the bundle too.
   owns the implementation approach. Read-only on the repo.
 - **plan reviewer** reads one card with its plan and the constraints; produces findings
   and edits the card and plan in place; owns correctness within the approved intent. A line beginning `QUESTION` in the plan, the findings or handback.md stops the story until the lead
-  answers it. For planning questions, answer in the card and delete the line, or delete
-  the plan review to re-review. For handback questions, clear the block and delete
-  handback.md to re-run unfinished work; delete only the line when the committed part
-  should be judged as it stands. Read-only on the repo. No second round.
+  answers it. For planning questions, answer in the card and rewrite the line as
+  `ANSWERED QUESTION: <question> -> <ruling>`, or delete the plan review to re-review.
+  For handback questions, clear the block and delete handback.md to re-run unfinished
+  work; rewrite the line as `ANSWERED QUESTION: <question> -> <ruling>` when the
+  committed part should be judged as it stands. Read-only on the repo. No second round.
 - **executor** reads the card, the plan, the findings; produces commits through the hooks;
   owns implementation within the card's intent. Runs Acceptance before handing back.
   Proposes card changes in the handback for the lead to apply at close. Hands back with a
