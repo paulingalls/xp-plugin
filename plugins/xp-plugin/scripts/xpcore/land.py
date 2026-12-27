@@ -38,7 +38,7 @@ def merge_body(card: cards.Card, branch: str, base: str, cwd) -> str:
     lines += [f"- {p.name}" for _, p in reviews(sdir)] or ["- no review files"]
     if card_changes(card):
         lines.append("- card changed since spawn")
-    if line := unreviewed_range(branch, base, last_reviewed(sdir), cwd):
+    if line := unreviewed_range(branch, base, last_reviewed(p for _, p in reviews(sdir)), cwd):
         lines += ["", line]
     return "\n".join(lines) + "\n"
 

@@ -1,4 +1,5 @@
 import json
+import re
 import shlex
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -18,7 +19,9 @@ from xpcore.config import (
     trunk,
 )
 from xpcore.land import detached, fetched_trunk, pull_request, release_commit, unreviewed_range
-from xpcore.story import QUESTION, QUESTION_ANSWER, reviewed_sha, stamp
+from xpcore.story import QUESTION, QUESTION_ANSWER, last_reviewed, stamp
+
+REVIEW = re.compile(r"review-(\d+)\.([\w-]+)\.md")
 
 
 def sprint_dir(sprint_id) -> Path:
@@ -111,7 +114,9 @@ def cmd_sprint_open(args) -> int:
 
 
 def review_files(folder: Path) -> list[tuple[int, Path]]:
-    found = [(int(p.name.split(".")[0][7:]), p) for p in folder.glob("review-*.*.md")]
+    found = [
+        (int(m[1]), p) for p in folder.glob("review-*.*.md") if (m := REVIEW.fullmatch(p.name))
+    ]
     return sorted(found, key=lambda item: (item[0], item[1].stem.endswith(".fixes"), item[1]))
 
 
@@ -283,8 +288,7 @@ def cmd_sprint_land(args) -> int:
     body = f"{name}.\n\nReviews:\n" + "".join(f"- {p.name}\n" for _, p in reviews)
     # Only files the review writes are evidence: a lead's own review-<n>.*.md may quote a stamp.
     wrote = {a.stem for a in (plugin_root() / "angles").glob("*.md")} | {"fixes"}
-    stamped = (reviewed_sha(p) for _, p in reversed(reviews) if p.name.split(".")[1] in wrote)
-    seen = next((sha for sha in stamped if sha), "")
+    seen = last_reviewed(p for _, p in reviews if REVIEW.fullmatch(p.name)[2] in wrote)
     if line := unreviewed_range(branch, base, seen, root):
         body += f"\n{line}\n"
     if args.tested_by is not None:

@@ -2,6 +2,7 @@
 so a re-run does exactly what is missing and a deleted file re-runs its stage."""
 
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 from xpcore import bundle, cards, config, gitx, hooks, launch, release, session, shared
@@ -46,8 +47,8 @@ def stamp(path: Path, sha: str) -> None:
     path.write_text(path.read_text().rstrip("\n") + f"\nreviewed: {sha}\n")
 
 
-def last_reviewed(sdir: Path) -> str:
-    return next((sha for _, p in reversed(reviews(sdir)) if (sha := reviewed_sha(p))), "")
+def last_reviewed(paths: Iterable[Path]) -> str:
+    return next((sha for p in reversed(list(paths)) if (sha := reviewed_sha(p))), "")
 
 
 def reviewed(sdir: Path, wt: Path) -> bool:
