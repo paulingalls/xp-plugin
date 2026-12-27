@@ -33,13 +33,15 @@ def on_branch(branch: str, root: Path) -> None:
         refuse(f"{root} has uncommitted changes; commit or discard them, then run again")
 
 
-def agent(role: str, text: str, root: Path, log_id: str, out: Path) -> Path:
-    """The agent may write `out` itself; if it did not, its final answer is the file."""
+def agent(role: str, text: str, root: Path, log_id: str, out: Path, *, strict=False) -> Path:
+    """Only callers without a strict findings-file contract may substitute stdout."""
     out.parent.mkdir(parents=True, exist_ok=True)
     result = launch.run_agent(role, text, root, log_id)
     if result.returncode:
         fail(f"{role} exited {result.returncode}; read {hooks.log_path(log_id)}")
     if not out.is_file():
+        if strict:
+            fail(f"{role} wrote no {out}; read {hooks.log_path(log_id)}")
         out.write_text(result.stdout + ("" if result.stdout.endswith("\n") else "\n"))
     return out
 
@@ -186,12 +188,8 @@ def cmd_sprint_review(args) -> int:
     text = bundle.prompt("fixer", slate=slate, findings=findings, extra=extra, paths=paths)
     before = gitx.head(root)
     result = launch.run_agent("fixer", text, root, log_id)
-    for path in written:
-        body = [ln for ln in path.read_text().splitlines() if ln.strip()]
-        print(f"{path}: {len(body)} lines; {body[0] if body else 'empty'}")
-    print(f"handback: {handback}{'' if handback.is_file() else ' (not written)'}")
-    if commits := gitx.log_range(before, "HEAD", root):
-        print(f"fixer commits:\n{commits}")
+    tip = gitx.head(root)
+    commits = gitx.log_range(before, tip, root)
     if gitx.is_dirty(root):
         refuse(
             f"the fixer left uncommitted changes in {root}; commit or discard them there"
@@ -201,6 +199,25 @@ def cmd_sprint_review(args) -> int:
     if result.returncode:
         print(f"failed: the fixer exited {result.returncode}; read {hooks.log_path(log_id)}")
         return 1
+    if commits:
+        out = folder / f"review-{n}.fixes.md"
+        extra = (
+            f"You are on {branch} at {root}; commit any reviewer-owned fixes here.\n\n"
+            f"{gitx.range_map(angle_head, tip, root)}\n\n## Handback\n"
+            + (handback.read_text() if handback.is_file() else "(none)")
+        )
+        text = bundle.prompt(
+            "reviewer", slate=slate, extra=extra, paths={"FINDINGS_PATH": str(out)}
+        )
+        agent("reviewer", text, root, f"{branch}-reviewer-{n}-fixes", out, strict=True)
+        out.write_text(out.read_text().rstrip("\n") + f"\nreviewed: {gitx.head(root)}\n")
+        written.append(out)
+    for path in written:
+        body = [ln for ln in path.read_text().splitlines() if ln.strip()]
+        print(f"{path}: {len(body)} lines; {body[0] if body else 'empty'}")
+    print(f"handback: {handback}{'' if handback.is_file() else ' (not written)'}")
+    if commits:
+        print(f"fixer commits:\n{commits}")
     print(f"fixer done; judge what it left open, then `xp.py sprint land {args.id}`")
     return 0
 
