@@ -58,7 +58,7 @@ def shape(value, keys):
 
 
 def validate(answer, markdown, records, issues=None):
-    value = json.loads(answer)
+    value = json.loads(answer[max(answer.find("{"), 0) :])
     if issues is not None:
         closures = value.pop("closures", [])
     shape(value, ("sightings", "proposals"))
@@ -96,8 +96,6 @@ def validate(answer, markdown, records, issues=None):
             if record is None:
                 raise ValueError(f"unknown lesson {ref}")
             refs[ref] = words(record[2])
-    if len(value["proposals"]) > 2:
-        raise ValueError("at most two proposals")
     for proposal in value["proposals"]:
         shape(proposal, ("lessons", "text", "why"))
         linked = proposal["lessons"]

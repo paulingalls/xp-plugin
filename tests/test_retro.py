@@ -51,8 +51,9 @@ def test_direct_persistence_rerun_and_private_narrative(tmp_path, monkeypatch, f
 
     answer = json.loads(os.environ["RETRO_RESULT"])
     answer["proposals"].append({**answer["proposals"][0], "text": "Keep evidence"})
-    monkeypatch.setenv("RETRO_RESULT", json.dumps(answer))
+    monkeypatch.setenv("RETRO_RESULT", "Here is the retro answer.\n" + json.dumps(answer))
     assert xp.main(["retro", "1"]) == 0
+    assert (folder / "retro.md").is_file()
     ledger = data / "lessons.md"
     first = ledger.read_text()
     assert f"- L1 [proposed] A lesson (seen: {owner}:1)" in first
@@ -98,7 +99,7 @@ def test_direct_persistence_rerun_and_private_narrative(tmp_path, monkeypatch, f
 
 
 @pytest.mark.parametrize(
-    "failure", ["exit", "missing", "malformed", "unknown", "issue", "marker", "ledger"]
+    "failure", ["exit", "missing", "malformed", "trailing", "unknown", "issue", "marker", "ledger"]
 )
 def test_failure_preserves_previous(tmp_path, monkeypatch, fake_retro, capsys, failure):
     from pathlib import Path
@@ -117,6 +118,10 @@ def test_failure_preserves_previous(tmp_path, monkeypatch, fake_retro, capsys, f
         monkeypatch.setenv("RETRO_MISSING", "1")
     elif failure == "malformed":
         monkeypatch.setenv("RETRO_RESULT", "{}")
+    elif failure == "trailing":
+        monkeypatch.setenv(
+            "RETRO_RESULT", "Here is the retro answer.\n" + os.environ["RETRO_RESULT"] + "\nDone."
+        )
     elif failure == "unknown":
         monkeypatch.setenv("RETRO_RESULT", '{"sightings":[{"lesson":"L99"}],"proposals":[]}')
     elif failure == "issue":

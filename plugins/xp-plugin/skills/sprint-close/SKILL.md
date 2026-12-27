@@ -21,7 +21,7 @@ to skip the hook on external evidence. It warns and records `tested_by` in relea
 `sprint-close` runs in the invoking checkout before tagging and recording the release.
 Squash/rebase merges release the fetched trunk tip instead.
 Post-merge runs a fresh-context retro after recording the release. It prints the full
-retro path and at most two proposals with their why; it applies nothing. To rerun
+retro path and its proposals with their why; it applies nothing. To rerun
 or retry a failed seat, run `xp.py retro <id>` on the released sprint.
 After post-merge, check out trunk and update it to the released merge, then run
 each milestone's Measure from the repo root and report it to the user.
