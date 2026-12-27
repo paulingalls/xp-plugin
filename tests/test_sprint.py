@@ -84,6 +84,7 @@ def test_land_tests_the_clean_tree_trial_merge_and_post_merge_skips_that_tree(
     assert hooklog.read_text() == "ran\n"
     assert f"--base main --head {branch} --title Sprint {identifier} --body " in gh.read_text()
     assert "v1.2.0" in gh.read_text() and "review-1.test-vacuity.md" in gh.read_text()
+    assert "unreviewed:" not in gh.read_text()
     tree = json.loads((folder / "land.json").read_text())["tested_tree"]
     detached, probe, tested, parents = hooklog.with_suffix(".log.head").read_text().splitlines()
     assert detached == "" and parents == f"{before} {target}"

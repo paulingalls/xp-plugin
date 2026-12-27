@@ -17,8 +17,8 @@ from xpcore.config import (
     sprint_branch_name,
     trunk,
 )
-from xpcore.land import detached, fetched_trunk, pull_request, release_commit
-from xpcore.story import QUESTION, QUESTION_ANSWER
+from xpcore.land import detached, fetched_trunk, pull_request, release_commit, unreviewed_range
+from xpcore.story import QUESTION, QUESTION_ANSWER, reviewed_sha
 
 
 def sprint_dir(sprint_id) -> Path:
@@ -110,9 +110,13 @@ def cmd_sprint_open(args) -> int:
     return 0
 
 
+def review_files(folder: Path) -> list[tuple[int, Path]]:
+    found = [(int(p.name.split(".")[0][7:]), p) for p in folder.glob("review-*.*.md")]
+    return sorted(found, key=lambda item: (item[0], item[1].stem.endswith(".fixes"), item[1]))
+
+
 def next_round(folder: Path) -> int:
-    rounds = [int(p.name.split(".")[0][7:]) for p in folder.glob("review-*.*.md")]
-    return max(rounds, default=0) + 1
+    return max((n for n, _ in review_files(folder)), default=0) + 1
 
 
 def cmd_sprint_review(args) -> int:
@@ -257,7 +261,8 @@ def cmd_sprint_land(args) -> int:
     into = main if args.dry_run else fetched_trunk(main, root)  # before the wall reads tags
     from xpcore.notes import land_version
 
-    version = land_version("minor", root, branch, gitx.fork_point(branch, into, root), into)
+    base = gitx.fork_point(branch, into, root)
+    version = land_version("minor", root, branch, base, into)
     command = shlex.join(hooks.sprint_hook(root))
     if args.dry_run:
         proof = "run the sprint hook"
@@ -271,8 +276,11 @@ def cmd_sprint_land(args) -> int:
     land_json.write_text(json.dumps({"tested_tree": tree, "version": version}) + "\n")
     name = f"Release v{version}" if version else f"Sprint {args.id}"
     after = f"{name} is ready; after it merges, switch to any other branch and run"
-    reviews = sorted(p.name for p in sprint_dir(args.id).glob("review-*.md"))
-    body = f"{name}.\n\nReviews:\n" + "".join(f"- {r}\n" for r in reviews)
+    reviews = review_files(sprint_dir(args.id))
+    body = f"{name}.\n\nReviews:\n" + "".join(f"- {p.name}\n" for _, p in reviews)
+    seen = next((sha for _, p in reversed(reviews) if (sha := reviewed_sha(p))), "")
+    if line := unreviewed_range(branch, base, seen, root):
+        body += f"\n{line}\n"
     if args.tested_by is not None:
         body += f"\nNot hook-verified at land: {args.tested_by}\n"
     after += f" `xp.py sprint post-merge {args.id}`"
