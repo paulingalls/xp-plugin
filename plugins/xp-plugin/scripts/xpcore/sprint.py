@@ -297,7 +297,7 @@ def cmd_sprint_land(args) -> int:
             proof = f"skip sprint hook `{command}`; Not hook-verified at land: {args.tested_by}"
         print(f"would trial-merge {main}, {proof}, push {branch}, open a PR")
         return 0
-    tree = trial_hook(root, into, f"{branch}-sprint-hook", args.tested_by)
+    tree = trial_hook(root, into, hooks.slot_id("suite", args.id), args.tested_by)
     land_json = sprint_dir(args.id) / "land.json"
     land_json.parent.mkdir(parents=True, exist_ok=True)
     land_json.write_text(json.dumps({"tested_tree": tree, "version": version}) + "\n")
@@ -365,7 +365,7 @@ def cmd_sprint_post_merge(args) -> int:
     elif changed and args.tested_by is None:
         print(f"{main}'s tree differs from what land recorded; running the sprint hook")
         with detached(root, sha):
-            green_hook(root, f"{branch}-sprint-hook")
+            green_hook(root, hooks.slot_id("suite", args.id))
     elif args.tested_by is None:
         print("the merged tree is the one land recorded; the sprint hook does not rerun")
     if not tagged:
