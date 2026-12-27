@@ -5,7 +5,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from xpcore import bundle, cards, config, gitx, launch, shared
+from xpcore import bundle, cards, config, gitx, hooks, launch, shared
 from xpcore.lesson_issues import (
     LESSON_IDS,
     ReceiptError,
@@ -120,21 +120,18 @@ def validate(answer, markdown, records, issues=None):
 
 
 def hook_evidence(path) -> str:
+    if not path.is_file():
+        return f"{path.name}: absent"
     records = []
-    if path.is_file():
-        for invocation in re.split(r"^\$ ", path.read_text(), flags=re.M)[1:]:
-            lines = invocation.splitlines()[1:]
-            head = (
-                lines.pop(0).removeprefix("xp-hook-head: ")
-                if lines and lines[0].startswith("xp-hook-head: ")
-                else "unrecorded"
-            )
-            exit_ = (
-                lines.pop().removeprefix("xp-hook-exit: ")
-                if lines and re.fullmatch(r"xp-hook-exit: -?\d+", lines[-1])
-                else "unknown"
-            )
-            records.append((exit_, head, lines))
+    runs = re.split(r"^\$ [^\n]+\nxp-hook-head: ([^\n]+)\n", path.read_text(), flags=re.M)
+    for head, output in zip(runs[1::2], runs[2::2], strict=True):
+        lines = output.splitlines()
+        exit_ = (
+            lines.pop().removeprefix("xp-hook-exit: ")
+            if lines and re.fullmatch(r"xp-hook-exit: -?\d+", lines[-1])
+            else "unknown"
+        )
+        records.append((exit_, head, lines))
     parts = []
     for index, (exit_, head, lines) in enumerate(records):
         parts.append(f"exit {exit_}; head {head}")
@@ -152,7 +149,7 @@ def hook_evidence(path) -> str:
             parts.append(commits or f"no commit between {head}..{green}")
         except gitx.GitError as exc:
             parts.append(f"commits between unavailable: {exc}")
-    return f"{path.name}: " + ("\n".join(parts) if parts else "absent")
+    return f"{path.name}: " + ("\n".join(parts) if parts else "no recorded run")
 
 
 def inputs(identifier, slate, ledger):
@@ -175,11 +172,11 @@ def inputs(identifier, slate, ledger):
             read(path)
 
     read(folder / "slate-review.md")
-    logs = [
-        f"{identifier}-sprint-open",
-        f"{identifier}-sprint-close",
-        f"sprint-{identifier}-sprint-hook",
-    ]
+    lifecycle = hooks.configured("lifecycle_command")
+    setup = hooks.configured("worktree_setup")
+    teardown = hooks.configured("worktree_teardown")
+    logs = [f"{identifier}-{event}" for event in ("sprint-open", "sprint-close") if lifecycle]
+    logs.append(f"sprint-{identifier}-sprint-hook")
     for card in cards.read_cards(slate):
         story = data / "stories" / card.id
         read(story / "plan-review.md")
@@ -187,13 +184,14 @@ def inputs(identifier, slate, ledger):
         read(story / "handback.md")
         logs.extend(
             f"{card.id}-{suffix}"
-            for suffix in (
-                "worktree-setup",
-                "land-setup",
-                "acceptance",
-                "story-close",
-                "worktree-teardown",
+            for command, suffix in (
+                (setup, "worktree-setup"),
+                (setup, "land-setup"),
+                (True, "acceptance"),
+                (lifecycle, "story-close"),
+                (teardown, "worktree-teardown"),
             )
+            if command
         )
     for pattern in ("review-[0-9]*.*.md", "triage-[0-9]*.*.md", "handback-[0-9]*.md"):
         rounds(folder, pattern)
