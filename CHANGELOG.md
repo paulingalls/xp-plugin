@@ -4,6 +4,30 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.26.0
+
+- Sprint review now has one reviewer read the commits its fixer made, written to
+  `review-<n>.fixes.md`. Each sprint review file records the commit it read, and the
+  release PR names any range committed after the last review as `unreviewed:`. Nothing
+  refuses: the lead reads the fixes review instead of each fixer commit.
+- The retro's hook summary shows one record per hook run. Lines a project's own
+  scripts print starting with `$ ` no longer split a run into records with a missing
+  head or exit, and logs a project never writes (no `lifecycle_command`,
+  `worktree_setup` or `worktree_teardown`) are no longer listed as absent.
+- A retro answer with a sentence before its JSON is kept, and a third proposal no
+  longer discards the retro. "At most two" remains advice to the retro.
+- A lead answers a `QUESTION:` by rewriting the line as
+  `ANSWERED QUESTION: <question> -> <ruling>`. The question and its ruling stay in the
+  file for the retro. Deleting the line still works.
+- Plans list the tests already exercising a behaviour, extend one where it covers the
+  change, and say why a new rule lives in its named owner. The plan reviewer cuts a
+  planned test an existing test already covers.
+- A finding dropped as loud cites the run that showed the failure loud.
+- The constraints template's file-size cap covers code files; Markdown is exempt.
+
+Release steps: none. Projects that noted lessons about lost hook heads or exits in
+their retros can close them citing this release.
+
 ## v1.25.3
 
 - Claude roles close shell stdin so a reader after a heredoc sees EOF instead of
