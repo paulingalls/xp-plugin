@@ -47,8 +47,6 @@ def test_direct_persistence_rerun_and_private_narrative(tmp_path, monkeypatch, f
     owner = shared.owner()
     git(root, "remote", "remove", "origin")
     result(monkeypatch)
-    import os
-
     answer = json.loads(os.environ["RETRO_RESULT"])
     answer["proposals"].append({**answer["proposals"][0], "text": "Keep evidence"})
     monkeypatch.setenv("RETRO_RESULT", "Here is the retro answer.\n" + json.dumps(answer))
