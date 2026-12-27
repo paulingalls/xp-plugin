@@ -76,6 +76,7 @@ def test_sprint_land_discloses_commits_after_last_recorded_round(tmp_path, monke
         ([{"src/core.py": 149}], False),
         ([{"src/core.py": 150}], True),
         ([{"src/core.py": 100}, {"src/other.py": 60}], True),
+        ([{"src/core.py": 100}, {"src/core.py": 0}], True),  # deleted lines count
         ([{"src/latest/attestation.py": 150}], True),
         (
             [
@@ -114,3 +115,20 @@ def test_fixes_review_runs_only_for_a_large_fix_pass(repo, monkeypatch, capsys, 
     assert out.exists() is reviewed
     assert ("no fixes review: 149 lines outside tests and Markdown" in output) is not reviewed
     assert "xp.py sprint land 1" in output
+
+
+def test_fixes_review_counts_an_angle_reviewers_commit(repo, monkeypatch):
+    out = repo[1] / "sprints" / "1" / "review-1.fixes.md"
+
+    def run_agent(role, prompt, cwd, log_id):
+        if log_id == "sprint-1-reviewer-1-security":
+            commit(cwd, {"src/angle.py": "x\n" * 500}, "against the charter")
+        if role == "fixer":
+            commit(cwd, {"src/core.py": "x\n" * 10}, "small fix")
+        if role == "reviewer":
+            out.write_text("no findings\n")
+        return subprocess.CompletedProcess([], 0, "finding\n", "")
+
+    monkeypatch.setattr(launch, "run_agent", run_agent)
+    assert xp.main(["sprint", "review", "1"]) == 0
+    assert out.exists()
