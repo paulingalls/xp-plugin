@@ -84,8 +84,12 @@ def run_sprint_hook(root: Path, log_id: str) -> int:
         return stream(argv, root, log, env)
 
 
+def configured(key: str) -> str:
+    return str(load_config().get(key) or "")
+
+
 def project_command(key: str, cwd: Path, log_id: str, *args: str) -> tuple[str, int]:
-    line = str(load_config().get(key) or "")
+    line = configured(key)
     if not line:
         return "", 0
     command = f"{line} {shlex.join(args)}" if args else line

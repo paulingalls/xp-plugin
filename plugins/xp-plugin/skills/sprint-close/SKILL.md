@@ -8,10 +8,14 @@ description: Review the sprint's integration, judge it, and release it.
 Every card in the sprint is done or retired before close. Triage open bugs and
 debt from `recover`. With `versioning: on`, cut the release artifacts first: the
 version in every `version_files` entry and the first CHANGELOG heading. Run the sprint review,
-read the review files and the handback it prints; judge what the fix pass left
+read the angle reviews, the fixes review when present, and the handback it prints.
+A clean fixer whose commits change 150 or more lines outside tests and Markdown gets
+one independent review of its committed range; under that, read each fixer commit yourself. Judge what the fix pass left
 open: fix, drop with a reason, or debt under both JUDGMENT bars. Unmet ACs and release blockers are not
-waivable. Read each fixer commit as you read the findings; those commits are yours
-to accept, change or revert. Land opens the release PR; after it merges, run
+waivable. The fixer's commits are yours to accept, change or revert. Land opens the
+release PR and names any unreviewed range after the last recorded review head
+(or from the fork point with no recorded head); later commits do not force another
+review or refuse land. After it merges, run
 post-merge to record the release and, under `versioning: on`, tag the fetched merge
 commit with its manifest version. Switch away from the sprint branch so it can be
 deleted. An unchanged tree needs no hook rerun and allows a dirty checkout on any
@@ -21,7 +25,7 @@ to skip the hook on external evidence. It warns and records `tested_by` in relea
 `sprint-close` runs in the invoking checkout before tagging and recording the release.
 Squash/rebase merges release the fetched trunk tip instead.
 Post-merge runs a fresh-context retro after recording the release. It prints the full
-retro path and at most two proposals with their why; it applies nothing. To rerun
+retro path and its proposals with their why; it applies nothing. To rerun
 or retry a failed seat, run `xp.py retro <id>` on the released sprint.
 After post-merge, check out trunk and update it to the released merge, then run
 each milestone's Measure from the repo root and report it to the user.

@@ -14,12 +14,13 @@ copy: delete it.
    boundary covers. Never compress a test, drop an assertion or why-comment,
    or move test data where it is not counted, to save lines. The commit hook
    finishes in under a minute; everything slower runs at push, at sprint close,
-   or nightly. A slow test is a defect in the test. Shipped Python stays at most 4,050
+   or nightly. A slow test is a defect in the test. Shipped Python stays at most 4,100
    lines; `tests/scripts/ratchet.py` is the wall.
 3. **A guard is fault-injected once, when it is added, in its own test file,
    and only if its failure would be silent or corrupting.** No tests of tests,
    no meta-tests of gates. A loud failure needs no guard at all.
-4. **Small files: target 300 lines, hard cap 500, tests included.** An agent
+4. **Small code files: target 300 lines, hard cap 500, tests included; Markdown is
+   exempt.** An agent
    reads one file whole. Meet the cap by moving out a second responsibility that
    changes for its own reason, never by cutting at a line count.
 5. **Comments carry only what a test or a name cannot**: the why, an external

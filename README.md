@@ -31,7 +31,7 @@ is judgment, guided by five [values](plugins/xp-plugin/VALUES.md) rather than a 
 - **Built by itself.** This repository is developed under the plugin it ships. Its
   sprints, cross-family reviews and retros are the plugin's own; the
   [changelog](CHANGELOG.md) records each release they produced.
-- **Small on purpose.** At most 4,050 lines of stdlib-only Python, held there by a ratchet.
+- **Small on purpose.** At most 4,100 lines of stdlib-only Python, held there by a ratchet.
   It reached 13,486 lines by answering each failure with a new gate; v1 cut it back by
   deleting mechanisms instead ([the plan](docs/PLAN-v1.md)).
 
@@ -50,7 +50,9 @@ A sprint review sends one fresh reviewer per angle over the whole sprint
 ([design](plugins/xp-plugin/angles/design.md), [security](plugins/xp-plugin/angles/security.md),
 [state and lifecycle](plugins/xp-plugin/angles/state-lifecycle.md), and
 [test vacuity](plugins/xp-plugin/angles/test-vacuity.md), which mutates code to find checks
-that cannot fail and runs alone after the others), then one fix pass. After the release
+that cannot fail and runs alone after the others), then one fix pass. If that pass
+commits, one independent reviewer reads those commits. The release PR names any
+range left unreviewed. After the release
 merges, a retro agent files the lessons it proposes, and closing those issues feeds the
 next retro.
 

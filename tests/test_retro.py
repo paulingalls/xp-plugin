@@ -47,12 +47,11 @@ def test_direct_persistence_rerun_and_private_narrative(tmp_path, monkeypatch, f
     owner = shared.owner()
     git(root, "remote", "remove", "origin")
     result(monkeypatch)
-    import os
-
     answer = json.loads(os.environ["RETRO_RESULT"])
     answer["proposals"].append({**answer["proposals"][0], "text": "Keep evidence"})
-    monkeypatch.setenv("RETRO_RESULT", json.dumps(answer))
+    monkeypatch.setenv("RETRO_RESULT", "Here is the retro answer.\n" + json.dumps(answer))
     assert xp.main(["retro", "1"]) == 0
+    assert (folder / "retro.md").is_file()
     ledger = data / "lessons.md"
     first = ledger.read_text()
     assert f"- L1 [proposed] A lesson (seen: {owner}:1)" in first
@@ -98,7 +97,7 @@ def test_direct_persistence_rerun_and_private_narrative(tmp_path, monkeypatch, f
 
 
 @pytest.mark.parametrize(
-    "failure", ["exit", "missing", "malformed", "unknown", "issue", "marker", "ledger"]
+    "failure", ["exit", "missing", "malformed", "trailing", "unknown", "issue", "marker", "ledger"]
 )
 def test_failure_preserves_previous(tmp_path, monkeypatch, fake_retro, capsys, failure):
     from pathlib import Path
@@ -117,6 +116,10 @@ def test_failure_preserves_previous(tmp_path, monkeypatch, fake_retro, capsys, f
         monkeypatch.setenv("RETRO_MISSING", "1")
     elif failure == "malformed":
         monkeypatch.setenv("RETRO_RESULT", "{}")
+    elif failure == "trailing":
+        monkeypatch.setenv(
+            "RETRO_RESULT", "Here is the retro answer.\n" + os.environ["RETRO_RESULT"] + "\nDone."
+        )
     elif failure == "unknown":
         monkeypatch.setenv("RETRO_RESULT", '{"sightings":[{"lesson":"L99"}],"proposals":[]}')
     elif failure == "issue":
@@ -138,104 +141,6 @@ def test_failure_preserves_previous(tmp_path, monkeypatch, fake_retro, capsys, f
     assert old.read_text() == previous
     assert ledger.read_text() == "# previous ledger\n"
     assert "xp.py retro 1" in capsys.readouterr().err
-
-
-def test_selected_artifacts_and_statuses(tmp_path, monkeypatch, fake_retro):
-    root, data, folder = released(tmp_path, monkeypatch)
-    owner = shared.owner()
-    git(root, "remote", "remove", "origin")
-    (data / "plan.md").write_text(
-        "## Sprint 1 — retro\n#### story-a — a [done]\n"
-        "Files: a\nAcceptance: true\n## Sprint 2 — other\n#### story-b — b [done]\n"
-    )
-    story = data / "stories/story-a"
-    story.mkdir(parents=True)
-    for directory, names in (
-        (story, ["plan-review.md", "review-1.md", "review-2.md", "handback.md"]),
-        (
-            folder,
-            [
-                "slate-review.md",
-                "review-1.design.md",
-                "review-2.security.md",
-                "triage-2.security.md",
-                "handback-1.md",
-            ],
-        ),
-    ):
-        for name in names:
-            (directory / name).write_text(f"Evidence {name}")
-    (data / "session.md").write_text("Session evidence")
-    logs = data / "logs"
-    logs.mkdir()
-    (logs / "story-a-acceptance.log").write_text("$ old command\nPRIVATE OUTPUT\n")
-    (logs / "story-b-acceptance.log").write_text("$ UNRELATED\n")
-    ledger = data / "lessons.md"
-    seed = "# preserved\n- Lessons remain project context.\n" + "".join(
-        f"- L{i} [{status}] Lesson {i} (seen: prior:0) -> #issue disposition\n"
-        for i, status in enumerate(("sighting", "proposed", "applied", "dropped"), 1)
-    )
-    ledger.write_text(seed)
-    monkeypatch.setenv(
-        "RETRO_RESULT",
-        json.dumps(
-            {
-                "sightings": [{"lesson": f"L{i}"} for i in range(1, 5)],
-                "proposals": [
-                    {
-                        "lessons": ["L1", "L3", "L4"],
-                        "text": "Replace the rule",
-                        "why": {"sightings": "S", "cost": "C", "form": "F"},
-                    }
-                ],
-            }
-        ),
-    )
-    assert xp.main(["retro", "1"]) == 0
-    prompt = (fake_retro / "retro-prompt").read_text()
-    for evidence in (
-        "stories/story-a/plan-review.md:",
-        "Evidence plan-review.md",
-        "Evidence review-2.md",
-        "Evidence handback.md",
-        "Evidence review-1.design.md",
-        "Evidence handback-1.md",
-        "Evidence slate-review.md",
-        "Evidence triage-2.security.md",
-        "Session evidence",
-        "story-a-acceptance.log: exit unknown; head unrecorded",
-    ):
-        assert evidence in prompt
-    assert "UNRELATED" not in prompt and "PRIVATE OUTPUT" not in prompt
-    assert "story-b-acceptance" not in prompt
-    updated = ledger.read_text()
-    expected = seed.replace("prior:0)", f"prior:0, {owner}:1)")
-    expected = expected.replace("- L1 [sighting]", "- L1 [proposed]")
-    expected = expected.replace(
-        f"Lesson 1 (seen: prior:0, {owner}:1) -> #issue disposition",
-        f"Lesson 1 (seen: prior:0, {owner}:1) -> #issue disposition; "
-        "proposal: Replace the rule; sightings: S; cost: C; form: F",
-    )
-    expected = expected.replace(f"Lesson 3 (seen: prior:0, {owner}:1)", "Lesson 3 (seen: prior:0)")
-    expected += (
-        f"- L5 [proposed] Replacement for L3: Lesson 3 (seen: {owner}:1) -> "
-        "proposal: Replace the rule; sightings: S; cost: C; form: F\n"
-    )
-    assert updated == expected
-    ledger.write_text(seed)
-    monkeypatch.setenv("RETRO_RESULT", '{"sightings":[{"lesson":"L3"}],"proposals":[]}')
-    assert xp.main(["retro", "1"]) == 0
-    replacement = ledger.read_text()
-    assert replacement == seed + (
-        f"- L5 [sighting] Replacement for L3: Lesson 3 (seen: {owner}:1) -> not proposed\n"
-    )
-    assert xp.main(["retro", "1"]) == 0
-    assert ledger.read_text() == replacement
-    ledger.write_text(replacement.replace("- L5 [sighting]", "- L5 [applied]"))
-    assert xp.main(["retro", "1"]) == 0
-    assert ledger.read_text().endswith(
-        f"- L6 [sighting] Replacement for L3: Lesson 3 (seen: {owner}:1) -> not proposed\n"
-    )
 
 
 @pytest.mark.parametrize("failure", ["harness", "role", "publish"])

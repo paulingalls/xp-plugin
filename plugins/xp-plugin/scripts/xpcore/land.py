@@ -38,12 +38,17 @@ def merge_body(card: cards.Card, branch: str, base: str, cwd) -> str:
     lines += [f"- {p.name}" for _, p in reviews(sdir)] or ["- no review files"]
     if card_changes(card):
         lines.append("- card changed since spawn")
-    seen = last_reviewed(sdir)
+    if line := unreviewed_range(branch, base, last_reviewed(p for _, p in reviews(sdir)), cwd):
+        lines += ["", line]
+    return "\n".join(lines) + "\n"
+
+
+def unreviewed_range(branch: str, base: str, seen: str, cwd) -> str:
     since = seen if seen and gitx.ref_exists(seen, cwd) else base
     if gitx.git("rev-list", branch, f"^{base}", f"^{since}", cwd=cwd):
         tip = gitx.git("rev-parse", branch, cwd=cwd)
-        lines += ["", f"unreviewed: {since[:10]}..{tip[:10]}"]
-    return "\n".join(lines) + "\n"
+        return f"unreviewed: {since[:10]}..{tip[:10]}"
+    return ""
 
 
 def merged_by(branch: str, target: str, cwd) -> str:

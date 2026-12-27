@@ -2,6 +2,7 @@
 so a re-run does exactly what is missing and a deleted file re-runs its stage."""
 
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 from xpcore import bundle, cards, config, gitx, hooks, launch, release, session, shared
@@ -10,6 +11,7 @@ from xpcore.config import fail
 REVIEW = re.compile(r"review-(\d+)\.md")
 SLUG = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 QUESTION = re.compile(r"\W*QUESTION(?:\s*\(lead\))?\W*(?::|$)")
+QUESTION_ANSWER = "ANSWERED QUESTION: <question> -> <ruling>"
 REVIEWED = re.compile(r"^reviewed: ([0-9a-f]{40})\s*$", re.M)
 
 
@@ -41,8 +43,12 @@ def reviewed_sha(review: Path) -> str:
     return found[-1] if found else ""
 
 
-def last_reviewed(sdir: Path) -> str:
-    return next((sha for _, p in reversed(reviews(sdir)) if (sha := reviewed_sha(p))), "")
+def stamp(path: Path, sha: str) -> None:
+    path.write_text(path.read_text().rstrip("\n") + f"\nreviewed: {sha}\n")
+
+
+def last_reviewed(paths: Iterable[Path]) -> str:
+    return next((sha for p in reversed(list(paths)) if (sha := reviewed_sha(p))), "")
 
 
 def reviewed(sdir: Path, wt: Path) -> bool:
@@ -208,7 +214,7 @@ def review_round(card: cards.Card, sdir: Path, wt: Path, base: str) -> Path:
     run("reviewer", card, text, wt, log_id)
     expect(review, "reviewer", log_id, card.id)
     # The reviewer may commit fixes after writing; those commits are its own reviewed work.
-    review.write_text(f"{review.read_text().rstrip()}\n\nreviewed: {gitx.head(wt)}\n")
+    stamp(review, gitx.head(wt))
     print(f"{card.id}: review at {review}")
     print("\n".join(review.read_text().splitlines()[:40]))
     if commits := gitx.log_range(head, gitx.head(wt), cwd=wt):
@@ -257,14 +263,15 @@ def walk(card: cards.Card, base: str, dry: bool) -> int:
             if any(source.name == "handback.md" for source, _ in pending):
                 print(
                     f"next: clear the block, then delete {sdir / 'handback.md'} to re-run"
-                    " the executor when the work is unfinished; or delete the QUESTION line"
+                    " the executor when the work is unfinished; or rewrite the line in"
+                    f" {sdir / 'handback.md'} as `{QUESTION_ANSWER}`"
                     " to review only when the committed part should be judged as it stands;"
                     f" then run {rerun} again"
                 )
             if any(source.name != "handback.md" for source, _ in pending):
                 print(
-                    "next: answer it in the card or in the file named with it, then delete the"
-                    " QUESTION line from that file to execute, or delete"
+                    "next: answer it in the card or in the file named with it, then rewrite"
+                    f" the line in that file as `{QUESTION_ANSWER}` to execute, or delete"
                     f" {sdir / 'plan-review.md'} to have the plan re-reviewed,"
                     f" and run {rerun} again"
                 )

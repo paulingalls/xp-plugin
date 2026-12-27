@@ -38,7 +38,8 @@ def test_open_refuses_slate_questions_then_resumes(tmp_path, monkeypatch, capsys
         assert "ask the human" in err
         assert "a flat reading is the lead's own call" in err
         assert "record the ruling in the card as `Lead decisions (slate review, <date>):`" in err
-        assert "delete the QUESTION line" in err
+        assert f"rewrite the line in {review} as `ANSWERED QUESTION: <question> -> <ruling>`" in err
+        assert "delete the QUESTION line" not in err
         assert "xp.py sprint open questions" in err
         assert slate.read_bytes() == original_slate
         assert review.read_bytes() == original_review
@@ -48,7 +49,14 @@ def test_open_refuses_slate_questions_then_resumes(tmp_path, monkeypatch, capsys
         slate.read_text()
         + "Lead decisions (slate review, 2026-11-26): Preserve contributor provenance.\n"
     )
-    review.write_text("- QUESTION answered: keep the Measure\n" + prose)
+    review.write_text(
+        "ANSWERED QUESTION: Which source owns provenance? -> contributor\n"
+        "ANSWERED QUESTION: Contributor or sponsor? -> contributor\n"
+        "ANSWERED QUESTION: Which migration ruling applies? -> preserve provenance\n"
+        "ANSWERED QUESTION: **story-001.** Which inviter becomes sponsor? -> original inviter\n"
+        "ANSWERED QUESTION: Which source owns the Measure? -> card\n"
+        "- QUESTION answered: keep the Measure\n" + prose
+    )
     ruled_slate, ruled_review = slate.read_bytes(), review.read_bytes()
     assert xp.main(["sprint", "open", "questions", "--dry-run"]) == 0
     assert not record.exists()
