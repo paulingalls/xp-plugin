@@ -288,8 +288,7 @@ def walk(card: cards.Card, base: str, dry: bool) -> int:
             # hold uncommitted work: a red setup removes only what this attempt made.
             made = not wt.is_dir()
             if made:
-                if not (before := worktree_record(card.id)).exists():
-                    before.write_text("\n".join(gitx.worktree_paths(root)))
+                worktree_record(card.id).write_text("\n".join(gitx.worktree_paths(root)))
                 gitx.worktree_add(wt, branch, base, cwd=root)
             log_id = hooks.slot_id("spawn", card.id)
             line, rc = hooks.project_command("spawn", wt, card.id)
