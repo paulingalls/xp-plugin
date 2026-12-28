@@ -7,15 +7,14 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from xpcore import cards, gitx, hooks, release, shared
+from xpcore import cards, gitx, hooks, release, shared, story
 from xpcore.config import data_root, fail, refuse, sprint_branch, trunk
 from xpcore.story import card_changes, last_reviewed, reviews, story_dir, worktree
 
 
 def lead_tree() -> Path:
     """The main worktree, wherever this runs from: it is the tree that holds the target."""
-    first = gitx.git("worktree", "list", "--porcelain").splitlines()[0]
-    return Path(first.removeprefix("worktree "))
+    return Path(next(iter(gitx.worktree_paths())))
 
 
 def free_id(slug: str) -> str:
@@ -246,6 +245,13 @@ def land(card_id: str, target: str, *, pr: bool, dry_run: bool, tested_by: str |
     lead = lead_tree()
     if not pr and (gitx.current_branch(lead) != target or gitx.is_dirty(lead)):
         refuse(f"{lead} must be on {target} and clean to merge into; switch or commit there")
+    if (before := story.worktree_record(card.id)).exists():
+        for extra in sorted(gitx.worktree_paths(lead) - set(before.read_text().splitlines())):
+            if not Path(extra).resolve().is_relative_to(worktree(card.id).parent.resolve()):
+                print(
+                    f"warning: {extra} made since this story started; check that no running"
+                    f" role is using it before `git worktree remove {extra}`"
+                )
     into = fetched_trunk(target, path) if pr and not dry_run else target
     base = gitx.fork_point(branch, into, path)
     if gitx.head(path) == base:

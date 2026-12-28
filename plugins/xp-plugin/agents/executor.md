@@ -17,7 +17,7 @@ description: Implements one story in its worktree, through the hooks.
 - The plan followed where the code agrees with it and left where it does not;
   where card, plan and plan review disagree, the card wins; say so in the handback.
 - `<data>/stories/<id>/handback.md`, written for the reviewer: what changed, each
-  deviation from card or plan and why, what you could not decide. Short.
+  deviation from card or plan and why, what you could not decide. Short. You may make worktrees; remove each one you make before handback.
 - In the handback, for each test you add or change, say how you saw it red
   (the failing run before the change, or the defect put back once) and the green run
   after. Fault-injection stays for new guards as JUDGMENT says.
