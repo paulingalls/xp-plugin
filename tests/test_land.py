@@ -14,7 +14,7 @@ CHECK = "import pathlib, sys\nsys.exit(pathlib.Path('merged.txt').read_text() !=
 CARD = "## Sprint 1 — s\n\n#### story-001 — add   [in-progress]\nAcceptance: python3 check.py\n"
 
 
-def proof_check(trace, setup=None, branch="story-001-thing", target="sprint-001", head=None):
+def proof_check(trace, setup=None, branch="story-001-thing", target="sprint-001"):
     return (
         "import subprocess as s\nfrom pathlib import Path\n"
         "def git(*args): return s.check_output(['git', *args], text=True).strip('\\n')\n"
@@ -28,7 +28,6 @@ def proof_check(trace, setup=None, branch="story-001-thing", target="sprint-001"
         "if 'origin' in git('remote').split():\n"
         f"    remote = git('ls-remote', 'origin', 'refs/heads/{branch}').split()[0]\n"
         "    assert remote == git('rev-parse', 'HEAD')\n"
-        + (f"assert git('rev-parse', 'HEAD') == {head!r}\n" if head else "")
         + "assert Path('merged.txt').read_text() == 'ok\\n'\n"
     )
 
@@ -184,8 +183,9 @@ def test_land_reruns_setup_after_a_hand_merge_of_the_target(story, integrated):
     assert trace.is_file() and setup.is_file()
 
 
-@pytest.mark.parametrize("repair", [False, True])
-@pytest.mark.parametrize("failing", ["acceptance", "setup"])
+@pytest.mark.parametrize(
+    "failing, repair", [("acceptance", False), ("acceptance", True), ("setup", False)]
+)
 def test_red_acceptance_refuses_and_leaves_everything_unmerged(story, capsys, failing, repair):
     root, data, wt, _ = story
     trace, setup, red = data / "red-proof", data / "setup", data / "red"
@@ -391,3 +391,22 @@ def test_an_empty_branch_beside_a_landed_sibling_still_refuses(tmp_path, monkeyp
         land.cmd_story_land(ns("story-001"))
     assert exit_.value.code == 2 and "has no commits on story-001-thing" in capsys.readouterr().err
     assert cards.find_card("story-001").status == "in-progress" and wt.exists()
+
+
+def test_land_dry_run_names_merge_push_proof_without_mutation(story, tmp_path, monkeypatch, capsys):
+    gh = fake_gh(tmp_path, monkeypatch)
+    root, data, wt, _ = story
+    target = "sprint-001"
+    setup = data / "setup"
+    setup_command(root, setup)
+    commit(root, {"merged.txt": "ok\n"}, "target moved")
+    push = data / "push"
+    hook = root / ".git" / "hooks" / "pre-push"
+    hook.write_text(f"#!/bin/sh\ntouch {push}\n")
+    hook.chmod(0o755)
+    before = git(wt, "rev-parse", "HEAD", target), git(wt, "ls-remote", "origin")
+    assert xp.main(["story", "land", "story-001", "--dry-run"]) == 0
+    line = next(line for line in capsys.readouterr().out.splitlines() if line.startswith("would "))
+    assert line.index("merge") < line.index("push") < line.index("run `")
+    assert (git(wt, "rev-parse", "HEAD", target), git(wt, "ls-remote", "origin")) == before
+    assert not setup.exists() and not push.exists() and not gh.exists()

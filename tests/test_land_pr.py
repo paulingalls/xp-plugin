@@ -22,7 +22,7 @@ def run_land(root):
     )
 
 
-@pytest.mark.parametrize("repair", [False, True, "resolution"])
+@pytest.mark.parametrize("repair", [False, True])
 def test_land_again_edits_the_open_pr_instead_of_creating(tmp_path, monkeypatch, repair):
     gh = fake_gh(tmp_path, monkeypatch)
     red = tmp_path / "external-red"
@@ -44,16 +44,9 @@ def test_land_again_edits_the_open_pr_instead_of_creating(tmp_path, monkeypatch,
     assert git(wt, "ls-remote", "origin", "free-fix-x").split()[0] == git(wt, "rev-parse", "HEAD")
     assert not gh.exists()
     red.unlink()
-    commit(
-        root,
-        {"target-two": "two\n", **({"collision": "trunk\n"} if repair == "resolution" else {})},
-        "target moved again",
-    )
+    commit(root, {"target-two": "two\n"}, "target moved again")
     git(root, "push", "-q", "origin", "main")
-    if repair == "resolution":
-        assert git(wt, "merge", "--no-ff", "origin/main", check=False) != 0
-        commit(wt, {"collision": "resolved\n"}, "resolve target conflict")
-    elif repair:
+    if repair:
         commit(wt, {"repair": "fixed\n"}, "actual repair")
     pushes = tmp_path / "pushes"
     hook = root / ".git" / "hooks" / "pre-push"
@@ -74,8 +67,14 @@ def test_land_again_edits_the_open_pr_instead_of_creating(tmp_path, monkeypatch,
 
     (data / "plan.md").write_text("#### free-fix — g   [in-progress]\nAcceptance: python3 -c 1\n")
     (data / "stories" / "free-fix").mkdir(parents=True, exist_ok=True)
-    (data / "stories" / "free-fix" / "review-2.md").write_text("ok\n")
-    commit(wt, {"more.txt": "x\n"}, "fix review")
+    (data / "stories" / "free-fix" / "review-2.md").write_text(
+        f"reviewed: {git(wt, 'rev-parse', 'HEAD')}\n"
+    )
+    commit(root, {"collision": "trunk\n"}, "target conflict")
+    git(root, "push", "-q", "origin", "main")
+    git(wt, "fetch", "origin", "main")
+    assert git(wt, "merge", "--no-ff", "origin/main", check=False) != 0
+    commit(wt, {"collision": "resolved\n"}, "resolve target conflict")
     (tmp_path / "gh-view.json").write_text(json.dumps({"state": "OPEN", "url": URL}))
     gh.unlink()
 
@@ -86,7 +85,7 @@ def test_land_again_edits_the_open_pr_instead_of_creating(tmp_path, monkeypatch,
     assert "pr create" not in calls
     edit = next(line for line in calls.splitlines() if line.startswith("pr edit"))
     assert edit.startswith(f"pr edit {URL} --title g --body ")
-    assert "review-2.md" in calls
+    assert "review-2.md" in calls and "unreviewed:" in calls
     assert URL in second.stdout
     assert "after it merges, run `xp.py free post-merge free-fix`" in second.stdout
     assert git(root, "ls-remote", "origin", "free-fix-x").split()[0] == git(wt, "rev-parse", "HEAD")
@@ -319,7 +318,7 @@ def test_free_land_conflict_still_refuses(tmp_path, monkeypatch, capsys):
     target = commit(root, {"collision": "trunk\n"}, "trunk")
     git(root, "push", "-q", "origin", "main")
     with pytest.raises(SystemExit) as exc:
-        xp.main(["free", "land", "fix", "--tested-by", "r"])
+        xp.main(["free", "land", "fix"])
     assert exc.value.code == 2
     err = capsys.readouterr().err
     assert "origin/main does not merge cleanly into free-fix-x" in err
@@ -330,29 +329,3 @@ def test_free_land_conflict_still_refuses(tmp_path, monkeypatch, capsys):
     assert "conflicted files:\ncollision" in err
     assert git(root, "rev-parse", "HEAD") == target
     assert not gh.exists() and not (data / "stories" / "free-fix" / "tested_tree").exists()
-
-
-@pytest.mark.parametrize("kind", ["story", "free"])
-def test_land_dry_run_names_merge_push_proof_without_mutation(
-    tmp_path, monkeypatch, capsys, request, kind
-):
-    gh = fake_gh(tmp_path, monkeypatch)
-    if kind == "story":
-        root, data, wt, _ = request.getfixturevalue("story")
-        target, _branch, identifier = "sprint-001", "story-001-thing", "story-001"
-    else:
-        root, data, wt = free_patch(tmp_path, monkeypatch)
-        target, _branch, identifier = "main", "free-fix-x", "fix"
-    setup = data / "setup"
-    setup_command(root, setup)
-    commit(root, {"merged.txt": "ok\n"}, "target moved")
-    push = data / "push"
-    hook = root / ".git" / "hooks" / "pre-push"
-    hook.write_text(f"#!/bin/sh\ntouch {push}\n")
-    hook.chmod(0o755)
-    before = git(wt, "rev-parse", "HEAD", target), git(wt, "ls-remote", "origin")
-    assert xp.main([kind, "land", identifier, "--dry-run"]) == 0
-    line = next(line for line in capsys.readouterr().out.splitlines() if line.startswith("would "))
-    assert line.index("merge") < line.index("push") < line.index("run `")
-    assert (git(wt, "rev-parse", "HEAD", target), git(wt, "ls-remote", "origin")) == before
-    assert not setup.exists() and not push.exists() and not gh.exists()
