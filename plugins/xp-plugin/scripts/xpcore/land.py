@@ -44,7 +44,13 @@ def merge_body(card: cards.Card, branch: str, base: str, cwd) -> str:
 
 def unreviewed_range(branch: str, base: str, seen: str, cwd) -> str:
     since = seen if seen and gitx.ref_exists(seen, cwd) else base
-    if gitx.git("rev-list", branch, f"^{base}", f"^{since}", cwd=cwd):
+    candidates = gitx.git("rev-list", "--parents", branch, f"^{base}", f"^{since}", cwd=cwd)
+    for row in candidates.splitlines():
+        commit, *parents = row.split()
+        if len(parents) == 2 and gitx.git("rev-parse", f"{commit}^{{tree}}", cwd=cwd) == gitx.git(
+            "merge-tree", "--write-tree", *parents, cwd=cwd, check=False
+        ):
+            continue
         tip = gitx.git("rev-parse", branch, cwd=cwd)
         return f"unreviewed: {since[:10]}..{tip[:10]}"
     return ""
@@ -106,30 +112,6 @@ def setup(path: Path, slot: str, identity: str, retry: str) -> None:
     line, rc = hooks.project_command(slot, path, identity)
     if rc:
         refuse(f"worktree_setup `{line}` exited {rc}; read {hooks.log_path(log_id)}; {retry}")
-
-
-def accept(
-    card: cards.Card, path: Path, branch: str, target: str, sha: str, tested_by: str | None
-) -> str:
-    try:
-        if conflict := gitx.trial_merge(path, sha):
-            refuse(
-                f"{target} does not merge cleanly into {branch}:\n{conflict}\nmerge {target}"
-                f" into {branch} in {path}, resolve, review again, then land"
-            )
-        tree = gitx.git("write-tree", cwd=path)
-    finally:
-        gitx.abort_merge(path)
-    if tested_by is not None:
-        print(f"warning: skipped Acceptance `{card.acceptance}`: {tested_by}")
-    else:
-        probe = gitx.probe_commit(tree, gitx.head(path), sha, cwd=path)
-        with detached(path, probe):
-            # Always: a branch that merged its target by hand still has spawn-time resources.
-            setup(path, "land", card.id, "fix the command and land again")
-            where, then = f"{branch} merged with {target}", "fix it on the branch, then land again"
-            acceptance(card, path, hooks.slot_id("acceptance", card.id), where, then)
-    return tree
 
 
 def fetched_trunk(target: str, path: Path) -> str:
@@ -265,20 +247,30 @@ def land(card_id: str, target: str, *, pr: bool, dry_run: bool, tested_by: str |
         land_version("patch", path, branch, base, into)
     warn_overlap(branch, into, path)
     if dry_run:
-        how = f"push {branch} and open a PR to {target}" if pr else f"merge into {target}"
+        how = f"open a PR to {target}" if pr else f"merge into {target}"
         proof = f"run `{card.acceptance}`"
         if tested_by is not None:
             proof = f"skip Acceptance `{card.acceptance}`; Not hook-verified at land: {tested_by}"
-        print(f"would trial-merge {into} into {branch}, {proof}, then {how}")
+        prepare = "setup, " if tested_by is None else ""
+        print(f"would merge {into} into {branch}, {prepare}push {branch}, {proof}, then {how}")
         return 0
     sha = gitx.git("rev-parse", into, cwd=path)
-    tree = accept(card, path, branch, into, sha, tested_by)
-    if pr:
-        story_dir(card.id).mkdir(parents=True, exist_ok=True)
-        (story_dir(card.id) / "tested_tree").write_text(tree + "\n")
     body = merge_body(card, branch, base, lead)
     if tested_by is not None:
         body += f"\nNot hook-verified at land: {tested_by}\n"
+    integrate(path, branch, into, sha)
+    if tested_by is None:
+        # Even a hand-integrated branch still has spawn-time resources.
+        setup(path, "land", card.id, "fix the command and land again")
+    push(branch, path)
+    if tested_by is not None:
+        print(f"warning: skipped Acceptance `{card.acceptance}`: {tested_by}")
+    else:
+        acceptance(card, path, hooks.slot_id("acceptance", card.id), branch, "fix, then land again")
+    tree = gitx.git("rev-parse", "HEAD^{tree}", cwd=path)
+    if pr:
+        story_dir(card.id).mkdir(parents=True, exist_ok=True)
+        (story_dir(card.id) / "tested_tree").write_text(tree + "\n")
     if diff := card_changes(card):
         print(f"{card.id}: card changed since spawn:\n{diff}")
     shared.sync(card)
@@ -316,26 +308,34 @@ def finish(card: cards.Card, merge: str, path: Path, branch: str, lead: Path, dr
     return 0
 
 
+def integrate(path: Path, branch: str, target: str, sha: str) -> None:
+    if gitx.is_ancestor(sha, "HEAD", path):
+        return
+    try:
+        if conflict := gitx.merge(path, sha, "--no-edit"):
+            again = f"in {path}, merge {target}, resolve, commit, then land again"
+            refuse(f"{target} does not merge cleanly into {branch}:\n{conflict}\n{again}")
+    finally:
+        gitx.abort_merge(path)
+
+
+def push(branch: str, cwd) -> None:
+    if "origin" not in gitx.git("remote", cwd=cwd).split():
+        return
+    remote = gitx.git("ls-remote", "origin", f"refs/heads/{branch}", cwd=cwd).split()
+    if remote and remote[0] == gitx.head(cwd):
+        return
+    # Uncaptured: a refusing pre-push hook's own output is what names the red job.
+    if rc := subprocess.run(["git", "push", "-u", "origin", branch], cwd=cwd).returncode:
+        fail(f"git push exited {rc}; the hook output above names why. Fix, commit, land again")
+
+
 def pull_request(branch: str, target: str, cwd, after: str, *, title: str, body: str) -> int:
     if "origin" not in gitx.git("remote", cwd=cwd).split():
         print(f"no remote named origin; push {branch}, open the PR to {target} by hand, {after}")
         return 0
-    # Uncaptured: a refusing pre-push hook's own output is what names the red job.
-    if rc := subprocess.run(["git", "push", "-u", "origin", branch], cwd=cwd).returncode:
-        fail(f"git push exited {rc}; the hook output above names why. Fix, commit, land again")
-    argv = [
-        "gh",
-        "pr",
-        "create",
-        "--base",
-        target,
-        "--head",
-        branch,
-        "--title",
-        title,
-        "--body",
-        body,
-    ]
+    content = ["--title", title, "--body", body]
+    argv = ["gh", "pr", "create", "--base", target, "--head", branch, *content]
     if not shutil.which("gh"):
         print(f"gh is not on PATH; open the PR by hand: {shlex.join(argv)}\n{after}")
         return 0
@@ -343,7 +343,7 @@ def pull_request(branch: str, target: str, cwd, after: str, *, title: str, body:
         ["gh", "pr", "view", branch, "--json", "state,url"], cwd=cwd, capture_output=True, text=True
     )
     if view.returncode == 0 and (found := json.loads(view.stdout))["state"] == "OPEN":
-        edit = ["gh", "pr", "edit", found["url"], "--title", title, "--body", body]
+        edit = ["gh", "pr", "edit", found["url"], *content]
         if rc := subprocess.run(edit, cwd=cwd).returncode:
             fail(f"gh exited {rc} editing {found['url']}; {branch} is pushed, edit it by hand")
         print(f"{found['url']} is open and now updated; {after}")
