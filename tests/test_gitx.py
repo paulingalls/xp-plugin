@@ -69,7 +69,7 @@ def test_worktree_add_and_remove(repo, tmp_path):
     assert gitx.common_dir(tree) == (repo / ".git").resolve()
     (tree / "build.log").write_text("ignored output")
     gitx.worktree_remove(tree, cwd=repo)
-    assert not tree.exists() and gitx.branch_exists("story-001-x", repo)
+    assert not tree.exists() and gitx.ref_exists("refs/heads/story-001-x", repo)
     gitx.worktree_add(tree, "story-001-x", "main", cwd=repo)
 
 

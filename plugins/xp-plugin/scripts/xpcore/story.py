@@ -19,6 +19,11 @@ def slug(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:40].strip("-")
 
 
+def branch_name(card: cards.Card) -> str:
+    s = slug(card.title)
+    return card.id if card.id.endswith(s) else f"{card.id}-{s}"
+
+
 def story_dir(card_id: str) -> Path:
     return config.data_root() / "stories" / card_id
 
@@ -285,9 +290,8 @@ def walk(card: cards.Card, base: str, dry: bool) -> int:
                 )
             return 3
         if stage == "worktree":
-            s = slug(card.title)
-            branch = card.id if card.id.endswith(s) else f"{card.id}-{s}"
-            existed = gitx.branch_exists(branch, root)
+            branch = branch_name(card)
+            existed = gitx.ref_exists(f"refs/heads/{branch}", root)
             # An existing worktree (a killed setup, or one made before setup was set) may
             # hold uncommitted work: a red setup removes only what this attempt made.
             made = not wt.is_dir()

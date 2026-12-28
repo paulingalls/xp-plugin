@@ -201,8 +201,8 @@ def test_post_merge_deletes_only_contained_slate_branches_without_pre_push(
     tip = commit(
         root, {"package.json": '{"version":"1.2.0"}', "CHANGELOG.md": "## 1.2.0\n"}, "work"
     )
-    candidates = ["story-001-old-title", "story-002", "story-003-planned"]
-    for branch in [*candidates, "story-005-other"]:
+    candidates = ["story-001-done", "story-002-retired", "story-003-planned"]
+    for branch in [*candidates, "story-001-done-other", "story-005-other"]:
         git(root, "branch", branch)
         git(root, "push", "-q", "origin", branch)
     for branch in ["story-001-unmerged", "story-004-stranger"]:
@@ -230,7 +230,7 @@ def test_post_merge_deletes_only_contained_slate_branches_without_pre_push(
             "-m",
             "another clone advanced",
         )
-        git(root, "--git-dir", str(origin), "update-ref", "refs/heads/story-002", extra)
+        git(root, "--git-dir", str(origin), "update-ref", "refs/heads/story-002-retired", extra)
     before = git(root, "ls-remote", "--heads", "origin").splitlines()
     marker = tmp_path / "pre-push-ran"
     pre_push = root / ".git/hooks/pre-push"
@@ -245,7 +245,7 @@ def test_post_merge_deletes_only_contained_slate_branches_without_pre_push(
     deleted = (
         []
         if refusal == "server"
-        else [c for c in candidates if refusal != "lease" or c != "story-002"]
+        else [c for c in candidates if refusal != "lease" or c != "story-002-retired"]
     )
     assert after == [
         line for line in before if line.split()[1].removeprefix("refs/heads/") not in deleted

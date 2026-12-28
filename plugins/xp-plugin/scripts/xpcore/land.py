@@ -221,7 +221,7 @@ def land(card_id: str, target: str, *, pr: bool, dry_run: bool, tested_by: str |
     path, branch = worktree_of(card)
     if gitx.is_dirty(path):
         refuse(f"{path} has uncommitted changes; commit or discard them, then land")
-    if not target or not gitx.branch_exists(target, path):
+    if not target or not gitx.ref_exists(f"refs/heads/{target}", path):
         refuse(f"target branch {target or '(none)'} does not exist; open the sprint first")
     if not card.acceptance:
         refuse(f"{card.id} has no Acceptance: line; add the command that proves its ACs")

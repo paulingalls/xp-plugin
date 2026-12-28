@@ -40,10 +40,6 @@ def is_dirty(cwd=None) -> bool:
     return bool(git("status", "--porcelain", "--untracked-files=normal", cwd=cwd))
 
 
-def branch_exists(name: str, cwd=None) -> bool:
-    return _run(("show-ref", "--verify", "--quiet", f"refs/heads/{name}"), cwd).returncode == 0
-
-
 def ref_exists(ref: str, cwd=None) -> bool:
     return _run(("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"), cwd).returncode == 0
 
@@ -104,7 +100,7 @@ def worktree_paths(cwd=None):
 
 def worktree_add(path, branch: str, start: str, cwd=None) -> None:
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    if branch_exists(branch, cwd):
+    if ref_exists(f"refs/heads/{branch}", cwd):
         git("worktree", "add", str(path), branch, cwd=cwd)
     else:
         git("worktree", "add", "-b", branch, str(path), start, cwd=cwd)
@@ -124,8 +120,6 @@ def changed_files(base: str, head: str, cwd=None) -> list[str]:
 
 
 def range_map(base: str, head: str, cwd) -> str:
-    """What a reviewer gets instead of the hunks: the range, where to diff it, the log and
-    the file map. It reads the diff per file itself, at the size it chooses."""
     return (
         f"## Commit range {base}..{head} in {cwd}\n"
         f"Run `git diff {base}..{head}` there, per file as you need it.\n\n"

@@ -18,7 +18,7 @@ from xpcore.config import (
     sprint_branch_name,
     trunk,
 )
-from xpcore.story import QUESTION, QUESTION_ANSWER, last_reviewed, stamp
+from xpcore.story import QUESTION, QUESTION_ANSWER, branch_name, last_reviewed, stamp
 
 REVIEW = re.compile(r"review-(\d+)\.([\w-]+)\.md")
 
@@ -308,7 +308,7 @@ def cmd_sprint_land(args) -> int:
 def delete_slate_branches(slate, branch, root):
     if not slate:
         return
-    refs = [f"refs/remotes/origin/{c.id}{suffix}" for c in slate for suffix in ("", "-*")]
+    refs = [f"refs/remotes/origin/{branch_name(c)}" for c in slate]
     try:
         names = gitx.git(
             "for-each-ref", f"--merged={branch}", "--format=:%(refname:lstrip=3)", *refs, cwd=root
