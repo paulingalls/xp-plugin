@@ -78,6 +78,11 @@ def fork_point(branch: str, base: str, cwd=None) -> str:
     return git("merge-base", base, branch, cwd=cwd)
 
 
+def own_fork(base: str, cwd) -> str:
+    remote = [f"origin/{base}"] if ref_exists(f"origin/{base}", cwd) else []
+    return git("merge-base", "HEAD", base, *remote, cwd=cwd)
+
+
 def merge(cwd, ref: str, *options: str) -> str:
     """ "" when `ref` merges cleanly, else the conflict text. The caller aborts in a finally."""
     proc = _run(("merge", "--no-ff", *options, ref), cwd)

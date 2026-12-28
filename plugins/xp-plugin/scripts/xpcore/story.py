@@ -70,7 +70,7 @@ def reviewed(sdir: Path, wt: Path) -> bool:
 def committed(wt: Path, base: str) -> bool:
     if not wt.is_dir():
         return False
-    return bool(gitx.log_range(review_fork(base, wt), "HEAD", cwd=wt))
+    return bool(gitx.log_range(gitx.own_fork(base, wt), "HEAD", cwd=wt))
 
 
 def card_changes(card: cards.Card) -> str:
@@ -200,15 +200,10 @@ def execute_stage(card: cards.Card, sdir: Path, wt: Path, base: str) -> None:
         handback.write_text((proc.stdout or "(the executor wrote no handback)").rstrip() + "\n")
 
 
-def review_fork(base: str, wt: Path) -> str:
-    remote = [f"origin/{base}"] if gitx.ref_exists(f"origin/{base}", wt) else []
-    return gitx.git("merge-base", "HEAD", base, *remote, cwd=wt)
-
-
 def review_round(card: cards.Card, sdir: Path, wt: Path, base: str) -> Path:
     number = max((n for n, _ in reviews(sdir)), default=0) + 1
     review, log_id = sdir / f"review-{number}.md", f"{card.id}-reviewer-{number}"
-    fork, head = review_fork(base, wt), gitx.head(wt)
+    fork, head = gitx.own_fork(base, wt), gitx.head(wt)
     extra = (
         f"{gitx.range_map(fork, head, wt)}"
         f"\n\n## Handback\n{_read(sdir / 'handback.md') or '(none)'}"
@@ -361,7 +356,7 @@ def cmd_story_review(args) -> int:
         config.refuse(f"{card.id} has no story in flight; run {commands(card.id)[0]} first")
     base = base_for(card.id)
     if args.dry_run:
-        fork = review_fork(base, wt)
+        fork = gitx.own_fork(base, wt)
         print(f"{card.id}: would run the reviewer over {fork}..{gitx.head(wt)} in {wt}")
         return 0
     review = review_round(card, story_dir(card.id), wt, base)

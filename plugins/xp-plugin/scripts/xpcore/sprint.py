@@ -151,7 +151,8 @@ def cmd_sprint_review(args) -> int:
     angles = sorted((plugin_root() / "angles").glob("*.md"))
     if not angles:
         refuse(f"no angle files in {plugin_root() / 'angles'}; reinstall the plugin")
-    base = gitx.fork_point("HEAD", land.fetched_trunk(main, root), root)
+    land.fetched_trunk(main, root)
+    base = gitx.own_fork(main, root)
     if not gitx.changed_files(base, "HEAD", root):
         refuse(f"{branch} has no changes since {base}; land stories on it first")
     folder = sprint_dir(args.id)

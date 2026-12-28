@@ -309,9 +309,9 @@ def test_post_merge_ignores_another_release_tag_at_head(repo, capsys):
     assert "already marks" not in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("origin", [True, False])
+@pytest.mark.parametrize("ahead", ["origin", "local", "no-origin"])
 @pytest.mark.parametrize("work", [True, False])
-def test_review_reads_the_trunk_merge_base(tmp_path, monkeypatch, capsys, origin, work):
+def test_review_reads_the_trunk_merge_base(tmp_path, monkeypatch, capsys, ahead, work):
     root, data = make_project(tmp_path, monkeypatch)
     (data / "plan.md").write_text("## Sprint range — s\n")
     stale = git(root, "rev-parse", "main")
@@ -324,12 +324,13 @@ def test_review_reads_the_trunk_merge_base(tmp_path, monkeypatch, capsys, origin
     git(root, "merge", "-q", "--no-ff", "main", "-m", "backmerge")
     git(root, "switch", "-q", "main")
     latest = commit(root, {"peer-later.txt": "later\n"}, "later peer work")
-    git(root, "push", "-q", "origin", "main")
+    if ahead != "local":
+        git(root, "push", "-q", "origin", "main")
     git(root, "switch", "-q", "sprint-range")
-    if origin:
+    if ahead == "origin":
         git(root, "branch", "-f", "main", stale)
         git(root, "update-ref", "refs/remotes/origin/main", stale)
-    else:
+    elif ahead == "no-origin":
         git(root, "remote", "remove", "origin")
     local = git(root, "rev-parse", "main")
     calls = []
@@ -350,11 +351,11 @@ def test_review_reads_the_trunk_merge_base(tmp_path, monkeypatch, capsys, origin
         contaminated = git(root, "diff", "--name-only", "main..HEAD")
         assert f"{base}..sprint-range" in output, f"{output}\nold range files:\n{contaminated}"
     assert not calls and git(root, "rev-parse", "main") == local
-    if origin:
+    if ahead == "origin":
         assert git(root, "rev-parse", "origin/main") == latest
     if not work:
         return
-    if origin:
+    if ahead == "origin":
         git(root, "update-ref", "refs/remotes/origin/main", stale)
     assert xp.main(["sprint", "review", "range"]) == 0
     tip = git(root, "rev-parse", "HEAD")
@@ -367,7 +368,7 @@ def test_review_reads_the_trunk_merge_base(tmp_path, monkeypatch, capsys, origin
         assert "sprint.txt" in files
         assert "trunk.txt" not in files and "peer-later.txt" not in files
     assert git(root, "rev-parse", "main") == local
-    if origin:
+    if ahead == "origin":
         assert git(root, "rev-parse", "origin/main") == latest
 
 
