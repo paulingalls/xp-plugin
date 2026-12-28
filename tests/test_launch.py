@@ -88,7 +88,10 @@ def test_codex_widening_only_for_linked_worktrees(project, tmp_path):
     assert launch.codex_widening(project) == []
     tree = tmp_path / "wt"
     subprocess.run(["git", "worktree", "add", "-q", "-b", "s", str(tree)], cwd=project, check=True)
-    assert launch.codex_widening(tree) == ["--add-dir", str((project / ".git").resolve())]
+    common = (project / ".git").resolve()
+    # Codex write-protects a worktree's own git dir unless it is granted by name.
+    granted = ["--add-dir", str(common), "--add-dir", str(common / "worktrees" / "wt")]
+    assert launch.codex_widening(tree) == granted
 
 
 def test_parsers():
@@ -193,7 +196,9 @@ def test_run_agent_codex_takes_last_message_and_widens(project, tmp_path, capsys
     prompt, argv, env = json.loads(proc.stdout)
     assert env == {}
     assert proc.returncode == 0 and prompt == "look"
-    assert argv[-3:] == ["--add-dir", str((project / ".git").resolve()), "-"]
+    common = (project / ".git").resolve()
+    assert argv[-5:-1] == ["--add-dir", str(common), "--add-dir", str(common / "worktrees/wt")]
+    assert argv[-1] == "-"
     assert "codex sandbox: danger-full-access" in capsys.readouterr().err
     assert "(not written yet)" in (tmp_path / "data" / "logs" / "x.log").read_text()
 

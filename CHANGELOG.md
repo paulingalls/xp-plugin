@@ -25,6 +25,8 @@ per-sprint review reports.
 - `xp.py story review` on a landed free patch no longer includes trunk commits the local
   trunk lacks.
 - With no remote named origin, nothing is pushed and land works on local branches.
+- Codex roles under `codex_sandbox: workspace-write` can commit in a story worktree again:
+  Codex write-protects a worktree's own git directory unless it is granted by name.
 
 Release steps:
 
