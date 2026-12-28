@@ -188,7 +188,7 @@ xp.py recover                   show milestone Measures, then digest, unfinished
 xp.py sprint plan <id>          fresh review of the slate
 xp.py sprint open <id>          on branch sprint-<id> (e.g. sprint-auth-cleanup), cut from trunk by you
 xp.py sprint review <id>        one reviewer per angle over the sprint, one fix pass
-xp.py sprint land <id> [--tested-by REASON]  version check, trial merge, sprint hook, push, PR
+xp.py sprint land <id> [--tested-by REASON]  version check, merge trunk, push, sprint hook, PR
 xp.py sprint post-merge <id> [--tested-by REASON]  release the fetched PR merge, then run the retro
 xp.py story <id>                plan, plan review, execute, review; only missing stages
 xp.py story review <id>         one more diff review
@@ -216,8 +216,9 @@ the integrated branch for repair, already published if Acceptance failed. Story
 close removes the local branch and worktree and keeps origin's branch. Free retains
 both for the PR. Review disclosure is captured before integration and ignores clean
 merges on retries, while retaining conflict-resolution work.
-Free records the integrated tree; sprint retains trial proof followed by push and
-records its trial-merge tree. Post-merge reads the version from the selected
+Free and sprint record the integrated, published tree. Sprint merges fetched trunk
+and pushes before its hook; pre-push runs first and cannot rely on dependencies
+installed only by the sprint hook. Post-merge reads the version from the selected
 commit and tags that commit. If its tree differs, free post-merge reruns `worktree_setup`
 and Acceptance detached at that SHA in the patch worktree. Setup or Acceptance failure
 keeps the worktree and refuses tagging and close. Sprint post-merge reruns its hook at
@@ -227,7 +228,10 @@ Free and sprint post-merge also accept `--tested-by "<reason>"`: warn with the s
 command and record `tested_by` in `landed.jsonl` or `release.json`. Free skips setup too.
 With unchanged trees or this override, post-merge works from another branch, even dirty.
 Sprint post-merge runs `sprint-close` in the invoking checkout; switch away from the
-sprint branch before running it so it can delete that branch.
+sprint branch before running it so it can delete that branch. After recording the release,
+it deletes origin's contained slate branches in one deletion-only push with leases.
+Unmerged or concurrently advanced branches stay; a refused cleanup warns and the
+release completes.
 
 Sprint ids are slugs used verbatim in the slate, branch and data directory. Numeric ids
 are valid too: `078` and `78` name different sprints. Review reads the merge base with

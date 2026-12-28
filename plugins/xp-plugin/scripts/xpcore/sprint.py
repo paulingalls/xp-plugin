@@ -257,23 +257,6 @@ def green_hook(root: Path, log_id: str) -> None:
         refuse(f"the sprint hook exited {rc}; read {hooks.log_path(log_id)}, fix, run again")
 
 
-def trial_hook(root: Path, main: str, log_id: str, tested_by: str | None) -> str:
-    sha = gitx.git("rev-parse", main, cwd=root)
-    try:
-        if conflict := gitx.merge(root, sha, "--no-commit"):
-            refuse(f"{main} does not merge cleanly:\n{conflict}\nmerge {main} in, resolve, land")
-        tree = gitx.git("write-tree", cwd=root)
-    finally:
-        gitx.abort_merge(root)
-    if tested_by is not None:
-        print(f"warning: skipped sprint hook `{shlex.join(hooks.sprint_hook(root))}`: {tested_by}")
-    else:
-        probe = gitx.probe_commit(tree, gitx.head(root), sha, cwd=root)
-        with land.detached(root, probe):
-            green_hook(root, log_id)
-    return tree
-
-
 def no_open_cards(sprint_id) -> None:
     slate = cards.read_cards(cards.sprint_slate(sprint_id))
     if open_cards := [c.id for c in slate if c.status == "in-progress"]:
@@ -294,12 +277,8 @@ def cmd_sprint_land(args) -> int:
         proof = "run the sprint hook"
         if args.tested_by is not None:
             proof = f"skip sprint hook `{command}`; Not hook-verified at land: {args.tested_by}"
-        print(f"would trial-merge {main}, {proof}, push {branch}, open a PR")
+        print(f"would merge {main}, push {branch}, {proof}, open a PR")
         return 0
-    tree = trial_hook(root, into, hooks.slot_id("suite", args.id), args.tested_by)
-    land_json = sprint_dir(args.id) / "land.json"
-    land_json.parent.mkdir(parents=True, exist_ok=True)
-    land_json.write_text(json.dumps({"tested_tree": tree, "version": version}) + "\n")
     name = f"Release v{version}" if version else f"Sprint {args.id}"
     after = f"{name} is ready; after it merges, switch to any other branch and run"
     reviews = review_files(sprint_dir(args.id))
@@ -312,9 +291,33 @@ def cmd_sprint_land(args) -> int:
     if args.tested_by is not None:
         body += f"\nNot hook-verified at land: {args.tested_by}\n"
     after += f" `xp.py sprint post-merge {args.id}`"
+    land.integrate(root, branch, into, gitx.git("rev-parse", into, cwd=root))
     land.push(branch, root)
+    if args.tested_by is not None:
+        print(f"warning: skipped sprint hook `{command}`: {args.tested_by}")
+    else:
+        green_hook(root, hooks.slot_id("suite", args.id))
+    land_json = sprint_dir(args.id) / "land.json"
+    land_json.parent.mkdir(parents=True, exist_ok=True)
+    tree = gitx.git("rev-parse", "HEAD^{tree}", cwd=root)
+    land_json.write_text(json.dumps({"tested_tree": tree, "version": version}) + "\n")
     land.pull_request(branch, main, root, after, title=f"Sprint {args.id}", body=body)
     return 0
+
+
+def delete_slate_branches(slate, branch, root):
+    if not slate:
+        return
+    refs = [f"refs/remotes/origin/{c.id}{suffix}" for c in slate for suffix in ("", "-*")]
+    try:
+        names = gitx.git(
+            "for-each-ref", f"--merged={branch}", "--format=:%(refname:lstrip=3)", *refs, cwd=root
+        ).splitlines()
+        if names:
+            # Publishes no commits; otherwise lefthook runs the whole pre-push suite.
+            gitx.git("push", "--no-verify", "--force-with-lease", "origin", *names, cwd=root)
+    except gitx.GitError as exc:
+        print(f"warning: release already happened; could not delete slate branches: {exc}")
 
 
 def cmd_sprint_post_merge(args) -> int:
@@ -374,11 +377,12 @@ def cmd_sprint_post_merge(args) -> int:
         release.tag(version, sha)
     if not (sprint_dir(args.id) / "release.json").is_file():
         release.write_release_record(args.id, version, sha, args.tested_by)
+    slate = cards.read_cards(cards.sprint_slate(args.id))
+    delete_slate_branches(slate, branch, root)
     gitx.git("branch", "-D", branch, cwd=root)
     clear_sprint_branch()
     from xpcore import retro
 
-    slate = cards.read_cards(cards.sprint_slate(args.id))
     shared.complete_issues(
         [card for card in slate if card.status == "done"],
         sha,

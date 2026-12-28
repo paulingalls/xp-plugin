@@ -8,7 +8,8 @@ from xpcore import config, launch, release, sprint
 
 HOOK = (
     '#!/bin/sh\ntest -z "$(git status --porcelain)" || exit 1\n'
-    "test -f trunk.txt || exit 1\necho ran >> {log}\n"
+    "test -f trunk.txt || exit 1\n"
+    "echo ran >> {log}\n"
     'printf "%s\\n" "$(git branch --show-current)" > {log}.head\n'
     "git rev-parse HEAD HEAD^{{tree}} >> {log}.head\n"
     "git show -s --format=%P HEAD >> {log}.head\n"
@@ -57,7 +58,7 @@ def test_open_refuses_off_branch_then_records(tmp_path, monkeypatch, capsys):
 
 
 @pytest.mark.parametrize("repo", ["auth-cleanup", "078", "78"], indirect=True)
-def test_land_tests_the_clean_tree_trial_merge_and_post_merge_skips_that_tree(
+def test_land_tests_the_published_branch_and_post_merge_skips_that_tree(
     repo, tmp_path, monkeypatch, capsys
 ):
     root, data, hooklog = repo
@@ -65,6 +66,18 @@ def test_land_tests_the_clean_tree_trial_merge_and_post_merge_skips_that_tree(
     identifier = branch.removeprefix("sprint-")
     folder = data / "sprints" / identifier
     gh = fake_gh(tmp_path, monkeypatch)
+    hook = root / ".githooks/sprint"
+    checks = (
+        'branch=$(git branch --show-current)\ntest -n "$branch" || exit 1\n'
+        'test "$(git ls-remote origin refs/heads/$branch | cut -f1)" = '
+        '"$(git rev-parse HEAD)" || exit 1\n'
+        "git merge-base --is-ancestor origin/main HEAD || exit 1\n"
+    )
+    commit(
+        root,
+        {".githooks/sprint": hook.read_text().replace("echo ran", checks + "echo ran")},
+        "publication proof",
+    )
     original_agent = launch.run_agent
     monkeypatch.setattr(
         launch,
@@ -80,19 +93,25 @@ def test_land_tests_the_clean_tree_trial_merge_and_post_merge_skips_that_tree(
     before = git(root, "rev-parse", "HEAD")
     target = git(root, "rev-parse", "origin/main")
     branch_tree = git(root, "rev-parse", "HEAD^{tree}")
+    git(root, "branch", "-f", "main", "main~1")
+    git(root, "update-ref", "refs/remotes/origin/main", "main")
+    assert xp.main(["sprint", "land", identifier, "--dry-run"]) == 0
+    assert f"merge main, push {branch}, run the sprint hook, open a PR" in capsys.readouterr().out
+    assert git(root, "rev-parse", "HEAD") == before and not gh.exists()
     assert xp.main(["sprint", "land", identifier]) == 0
-    assert git(root, "ls-remote", "origin", branch).split()[0] == before
+    assert git(root, "ls-remote", "origin", branch).split()[0] == git(root, "rev-parse", "HEAD")
     assert hooklog.read_text() == "ran\n"
     assert f"--base main --head {branch} --title Sprint {identifier} --body " in gh.read_text()
     assert "v1.2.0" in gh.read_text() and "review-1.test-vacuity.md" in gh.read_text()
     assert "unreviewed:" not in gh.read_text()
     tree = json.loads((folder / "land.json").read_text())["tested_tree"]
-    detached, probe, tested, parents = hooklog.with_suffix(".log.head").read_text().splitlines()
-    assert detached == "" and parents == f"{before} {target}"
-    assert tested == tree != branch_tree and probe != before
-    assert git(root, "branch", "--show-current") == branch
-    assert git(root, "rev-parse", "HEAD") == before and git(root, "status", "--porcelain") == ""
-    assert not (root / "trunk.txt").exists()
+    attached, integrated, tested, parents = (
+        hooklog.with_suffix(".log.head").read_text().splitlines()
+    )
+    assert attached == branch and parents == f"{before} {target}"
+    assert tested == tree != branch_tree and integrated != before
+    assert git(root, "rev-parse", "HEAD") == integrated and git(root, "status", "--porcelain") == ""
+    assert (root / "trunk.txt").exists()
     git(root, "switch", "-q", "main")
     with pytest.raises(SystemExit):
         xp.main(["sprint", "post-merge", identifier])
@@ -108,14 +127,6 @@ def test_land_tests_the_clean_tree_trial_merge_and_post_merge_skips_that_tree(
     record = json.loads((folder / "release.json").read_text())
     assert record["version"] == "1.2.0" and record["sprint"] == identifier
     assert config.sprint_branch() == "" and git(root, "branch", "--list", branch) == ""
-
-
-def test_land_trial_merges_the_fetched_origin_trunk(repo, tmp_path, monkeypatch):
-    root, _, hooklog = repo
-    fake_gh(tmp_path, monkeypatch)
-    git(root, "branch", "-f", "main", "main~1")  # a sibling clone moved origin; this clone is stale
-    assert sprint.cmd_sprint_land(ns("1")) == 0
-    assert hooklog.read_text() == "ran\n"
 
 
 def test_post_merge_refuses_in_progress_then_reruns_a_changed_tree(repo, capsys):
@@ -245,16 +256,19 @@ def test_land_refuses_a_red_sprint_hook_before_the_pr(repo, tmp_path, monkeypatc
     )
     lefthook.chmod(0o755)
     root = repo[0]
-    before = commit(root, {"lefthook.yml": "sprint:\n"}, "lefthook")
-    tree = git(root, "rev-parse", "HEAD^{tree}")
+    commit(root, {"lefthook.yml": "sprint:\n"}, "lefthook")
     assert "the sprint hook exited 1" in refused_land(capsys)
     observed = trace.read_text().splitlines()
-    assert observed[0] == "" and len(observed) == 3
-    assert git(root, "branch", "--show-current") == "sprint-1"
-    assert git(root, "rev-parse", "HEAD", "HEAD^{tree}").splitlines() == [before, tree]
-    assert git(root, "status", "--porcelain") == "" and not (root / "trunk.txt").exists()
+    assert observed[0] == "sprint-1" and len(observed) == 3
+    assert git(root, "ls-remote", "origin", "sprint-1").split()[0] == observed[1]
+    assert git(root, "rev-parse", "HEAD", "HEAD^{tree}").splitlines() == observed[1:]
+    assert git(root, "status", "--porcelain") == "" and (root / "trunk.txt").exists()
     assert git(root, "rev-parse", "-q", "--verify", "MERGE_HEAD", check=False) != 0
     assert not gh.exists() and not (repo[1] / "sprints" / "1" / "land.json").exists()
+    lefthook.write_text("#!/bin/sh\nexit 0\n")
+    fix = commit(root, {"repair": "fixed"}, "repair")
+    assert xp.main(["sprint", "land", "1"]) == 0
+    assert gh.exists() and git(root, "ls-remote", "origin", "sprint-1").split()[0] == fix
 
 
 def test_versioning_off_releases_without_a_wall_or_a_tag(repo, tmp_path, monkeypatch, capsys):
@@ -354,7 +368,9 @@ def test_review_reads_the_trunk_merge_base(tmp_path, monkeypatch, capsys, origin
         assert git(root, "rev-parse", "origin/main") == latest
 
 
-def test_land_with_evidence_skips_hook_and_records_trial_tree(repo, tmp_path, monkeypatch, capsys):
+def test_land_with_evidence_skips_hook_and_records_published_tree(
+    repo, tmp_path, monkeypatch, capsys
+):
     root, data, hooklog = repo
     gh = fake_gh(tmp_path, monkeypatch)
     commit(root, {".githooks/sprint": f"#!/bin/sh\necho ran >> {hooklog}\nexit 1\n"}, "red hook")
@@ -369,25 +385,14 @@ def test_land_with_evidence_skips_hook_and_records_trial_tree(repo, tmp_path, mo
     assert (
         f"warning: skipped sprint hook `{root / '.githooks/sprint'}`: r" in capsys.readouterr().out
     )
-    assert git(root, "status", "--porcelain") == "" and not (root / "trunk.txt").exists()
+    assert git(root, "status", "--porcelain") == "" and (root / "trunk.txt").exists()
+    assert git(root, "ls-remote", "origin", "sprint-1").split()[0] == git(root, "rev-parse", "HEAD")
+    assert git(root, "branch", "--show-current") == "sprint-1"
+    assert git(root, "merge-base", "HEAD", "origin/main") == git(root, "rev-parse", "origin/main")
     record = json.loads((folder / "land.json").read_text())
     merge_on_trunk(root)
     assert record["version"] == "1.2.0"
     assert record["tested_tree"] == git(root, "rev-parse", "HEAD^{tree}") != branch_tree
-
-
-@pytest.mark.parametrize("override", [False, True])
-def test_land_conflict_still_refuses(repo, tmp_path, monkeypatch, capsys, override):
-    root, data, _ = repo
-    gh = fake_gh(tmp_path, monkeypatch)
-    before = commit(root, {"trunk.txt": "conflict\n"}, "conflict")
-    target = git(root, "rev-parse", "main")
-    with pytest.raises(SystemExit) as exc:
-        xp.main(["sprint", "land", "1", *(["--tested-by", "r"] if override else [])])
-    assert exc.value.code == 2 and "origin/main does not merge cleanly:" in capsys.readouterr().err
-    assert git(root, "status", "--porcelain") == "" and git(root, "rev-parse", "HEAD") == before
-    assert git(root, "rev-parse", "main") == target
-    assert not gh.exists() and not (data / "sprints" / "1" / "land.json").exists()
 
 
 @pytest.mark.parametrize("proof", ["same", "override", "rerun"])

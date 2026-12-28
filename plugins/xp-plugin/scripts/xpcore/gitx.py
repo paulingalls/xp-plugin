@@ -3,8 +3,6 @@
 import subprocess
 from pathlib import Path
 
-PROBE = "probe"
-
 
 class GitError(Exception):
     pass
@@ -77,11 +75,7 @@ def probe_commit(tree: str, *parents: str, cwd=None) -> str:
     args = ["-c", "user.name=xp", "-c", "user.email=xp@localhost", "commit-tree", tree]
     for parent in parents:
         args += ["-p", parent]
-    return git(*args, "-m", PROBE, cwd=cwd)
-
-
-def is_probe(sha: str, cwd=None) -> bool:
-    return git("show", "-s", "--format=%s", sha, cwd=cwd) == PROBE
+    return git(*args, "-m", "probe", cwd=cwd)
 
 
 def fork_point(branch: str, base: str, cwd=None) -> str:
