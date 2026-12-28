@@ -4,6 +4,18 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.27.0
+
+- A card a design review proposes for older code is decided at sprint close: the
+  fixer hands it back in the review's words, and the lead mints it with
+  `xp.py free <slug>` or drops it with a reason recorded by `xp.py note`, then tells
+  the user both lists before land.
+- The retro no longer records a proposed card as a sighting, so a second proposal on
+  the same code no longer proposes a refactor milestone. Seam and cap questions
+  still do.
+
+Release steps: none.
+
 ## v1.26.2
 
 - Plan review reads the plan, its own corrections included, as the code it will
