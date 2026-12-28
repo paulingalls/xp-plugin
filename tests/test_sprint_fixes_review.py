@@ -67,7 +67,7 @@ def test_sprint_land_discloses_commits_after_last_recorded_round(tmp_path, monke
     gh = fake_gh(tmp_path, monkeypatch)
     assert xp.main(["sprint", "land", "1"]) == 0
     lines = [line for line in gh.read_text().splitlines() if line.startswith("unreviewed:")]
-    assert lines == [f"unreviewed: {seen[:10]}..{tip[:10]}"]
+    assert lines == [f"unreviewed: {seen[:10]}..{tip[:10]} ^{base[:10]}"]
 
 
 @pytest.mark.parametrize(
@@ -165,10 +165,14 @@ def test_reviewed_sprint_disclosure_survives_red_and_further_trunk_merges(
             tip = git(root, "rev-parse", "HEAD")
             if repair:
                 tip = commit(root, {"fix": str(attempt)}, "lead repair")
+            base = git(root, "merge-base", "HEAD", "main")
             assert xp.main(["sprint", "land", "1"]) == 0
             lines = [line for line in gh.read_text().splitlines() if line.startswith("unreviewed:")]
-            expected = [f"unreviewed: {seen[:10]}..{tip[:10]}"] if repair else []
+            expected = [f"unreviewed: {seen[:10]}..{tip[:10]} ^{base[:10]}"] if repair else []
             assert lines[-1:] == expected
+            if repair:
+                subjects = git(root, "log", "--format=%s", *lines[-1].split()[1:])
+                assert "lead repair" in subjects and "peer" not in subjects
             gh.unlink()
 
 

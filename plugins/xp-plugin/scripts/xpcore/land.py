@@ -52,7 +52,7 @@ def unreviewed_range(branch: str, base: str, seen: str, cwd) -> str:
         ):
             continue
         tip = gitx.git("rev-parse", branch, cwd=cwd)
-        return f"unreviewed: {since[:10]}..{tip[:10]}"
+        return f"unreviewed: {since[:10]}..{tip[:10]} ^{base[:10]}"
     return ""
 
 
