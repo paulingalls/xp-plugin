@@ -313,7 +313,8 @@ def integrate(path: Path, branch: str, target: str, sha: str) -> None:
         return
     try:
         if conflict := gitx.merge(path, sha, "--no-edit"):
-            refuse(f"{target} does not merge cleanly into {branch}:\n{conflict}\nresolve in {path}")
+            again = f"in {path}, merge {target}, resolve, commit, then land again"
+            refuse(f"{target} does not merge cleanly into {branch}:\n{conflict}\n{again}")
     finally:
         gitx.abort_merge(path)
 
