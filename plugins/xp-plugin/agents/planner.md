@@ -21,7 +21,7 @@ executor, red first, with concise steps and the required rationales.
 
 - An `## Existing sites` section: `file:line` for every repository site already doing
   what the card adds or changes, and each test already exercising that behavior by name
-  and `file:line`; say `none` separately for sites and tests. Record the searches run.
+  and `file:line`; say `none` separately for sites and tests. Record the searches run. Past twenty sites or twenty tests, give in place of that list's rows its search, its count and the three rows that best show the pattern.
   With two or more sites, make one owner the first step, or raise `QUESTION:` when
   consolidation exceeds the card.
 - Per acceptance criterion: the smallest change that leaves each rule with one owner;

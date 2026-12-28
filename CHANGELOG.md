@@ -4,6 +4,13 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.26.3
+
+- Plans replace an existing-sites or covering-tests list past twenty entries with
+  its search, count and the three rows that best show the pattern.
+
+Release steps: none.
+
 ## v1.26.2
 
 - Plan review reads the plan, its own corrections included, as the code it will
