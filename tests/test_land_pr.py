@@ -402,7 +402,7 @@ def test_sprint_land_conflict_still_refuses(repo, tmp_path, monkeypatch, capsys,
     with pytest.raises(SystemExit) as exc:
         xp.main(["sprint", "land", "1", *(["--tested-by", "r"] if override else [])])
     error = capsys.readouterr().err
-    assert exc.value.code == 2 and "main does not merge cleanly into sprint-1:" in error
+    assert exc.value.code == 2 and "origin/main does not merge cleanly into sprint-1:" in error
     assert "trunk.txt" in error
     assert git(root, "status", "--porcelain") == "" and git(root, "rev-parse", "HEAD") == before
     assert git(root, "rev-parse", "main") == target

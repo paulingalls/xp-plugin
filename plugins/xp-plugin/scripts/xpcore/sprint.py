@@ -291,7 +291,7 @@ def cmd_sprint_land(args) -> int:
     if args.tested_by is not None:
         body += f"\nNot hook-verified at land: {args.tested_by}\n"
     after += f" `xp.py sprint post-merge {args.id}`"
-    land.integrate(root, branch, main, gitx.git("rev-parse", into, cwd=root))
+    land.integrate(root, branch, into, gitx.git("rev-parse", into, cwd=root))
     land.push(branch, root)
     if args.tested_by is not None:
         print(f"warning: skipped sprint hook `{command}`: {args.tested_by}")
