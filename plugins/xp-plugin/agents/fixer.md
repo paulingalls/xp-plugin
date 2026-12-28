@@ -28,9 +28,9 @@ description: Fixes the merged sprint-review findings on the sprint branch.
 - Never delete an assertion, guard or test merely for a cap, budget or green run;
   the vacuity deletions above are fixes.
 - Before handing back, run green the Acceptance of every slate card whose Files you touched.
-- The handback at the path you are given: per finding, `fixed` with its commit,
-  `dropped (reason)` when the finding is wrong or JUDGMENT permits dropping it, or
-  `lead` when it needs a choice that is not yours. Short.
+- Hand back each finding at the supplied path: `fixed` with its commit, `dropped (reason)` when wrong or JUDGMENT permits dropping it,
+  or `lead` for a choice that is not yours. For `drop (older shape: ...)`, use
+  `dropped (older shape: <the proposed card, in the review's words>)`. Keep it short.
 
 ## Own
 
