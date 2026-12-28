@@ -23,6 +23,10 @@ def story_dir(card_id: str) -> Path:
     return config.data_root() / "stories" / card_id
 
 
+def worktree_record(card_id: str) -> Path:
+    return story_dir(card_id) / "worktrees.before"
+
+
 def worktree(card_id: str) -> Path:
     return config.data_root() / "worktrees" / card_id
 
@@ -284,6 +288,7 @@ def walk(card: cards.Card, base: str, dry: bool) -> int:
             # hold uncommitted work: a red setup removes only what this attempt made.
             made = not wt.is_dir()
             if made:
+                worktree_record(card.id).write_text("\n".join(gitx.worktree_paths(root)))
                 gitx.worktree_add(wt, branch, base, cwd=root)
             log_id = hooks.slot_id("spawn", card.id)
             line, rc = hooks.project_command("spawn", wt, card.id)

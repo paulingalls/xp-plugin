@@ -103,6 +103,11 @@ def abort_merge(cwd) -> None:
         git("merge", "--abort", cwd=cwd)
 
 
+def worktree_paths(cwd=None):
+    lines = git("worktree", "list", "--porcelain", cwd=cwd).splitlines()
+    return dict.fromkeys(line[9:] for line in lines if line.startswith("worktree ")).keys()
+
+
 def worktree_add(path, branch: str, start: str, cwd=None) -> None:
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     if branch_exists(branch, cwd):
