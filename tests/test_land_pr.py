@@ -330,6 +330,7 @@ def test_land_without_origin_integrates_local_target_and_says_so(
         assert "no remote named origin; using the local main" in out
         assert "open the PR to main by hand" in out
     assert not gh.exists()
+    assert (data / "proof").is_file()
 
 
 def test_free_land_walls_the_version_before_the_pr(tmp_path, monkeypatch, capsys):
