@@ -92,7 +92,7 @@ def main():
             tasks[task_name] = {
                 "run": f"uv run --frozen pytest -q {path}{selection}",
                 "inputs": inputs,
-                "platforms": ["darwin"],
+                "platforms": ["darwin", "linux"],
                 "sets": ["commit"] if commit else [],
             }
     Path(os.environ["PROOF_DECLARATIONS"], "tasks.yaml").write_text(
