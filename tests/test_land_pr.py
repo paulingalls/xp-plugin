@@ -6,8 +6,19 @@ from pathlib import Path
 
 import pytest
 import xp
-from test_land import commit, fake_gh, free_patch, git, manifest, ns, proof_check, setup_command
+from test_land import (
+    commit,
+    fake_gh,
+    free_patch,
+    git,
+    make_project,
+    manifest,
+    ns,
+    proof_check,
+    setup_command,
+)
 from test_land import story as story
+from test_sprint import repo as repo
 from xpcore import cards, land
 
 URL = "https://example.test/pull/232"
@@ -182,12 +193,18 @@ def test_free_patch_lands_by_pr_then_tags_after_the_merge(tmp_path, monkeypatch,
     assert cards.find_card("free-fix").status == "done" and not wt.exists()
 
 
-@pytest.mark.parametrize("kind", ["story", "free"])
+@pytest.mark.parametrize("kind", ["story", "free", "sprint"])
 def test_a_refused_push_shows_the_hook_output_that_names_the_red(
     tmp_path, monkeypatch, capfd, request, kind
 ):
     gh = fake_gh(tmp_path, monkeypatch)
-    if kind == "story":
+    if kind == "sprint":
+        root, data = make_project(tmp_path, monkeypatch, config="trunk: main\nversioning: off\n")
+        (data / "plan.md").write_text("## Sprint 1 — s\n")
+        git(root, "switch", "-qc", "sprint-1")
+        wt, target, branch, identifier = root, "main", "sprint-1", "1"
+        commit(root, {"own": "work"}, "sprint work")
+    elif kind == "story":
         root, data, wt, _ = request.getfixturevalue("story")
         target, branch, identifier = "sprint-001", "story-001-thing", "story-001"
     else:
@@ -203,11 +220,20 @@ def test_a_refused_push_shows_the_hook_output_that_names_the_red(
         (data / "plan.md").write_text(
             "#### free-fix — f   [in-progress]\nAcceptance: python3 check.py\n"
         )
+    if kind == "sprint":
+        hook = root / ".githooks/sprint"
+        hook.parent.mkdir()
+        hook.write_text(f"#!/bin/sh\ntouch {trace}\n")
+        hook.chmod(0o755)
+        commit(root, {}, "sprint proof")
+        git(root, "switch", "-q", "main")
     before = commit(root, {"merged.txt": "ok\n"}, "target moved")
     git(wt, "push", "-q", "origin", branch)
     origin = git(wt, "ls-remote", "origin", branch)
-    if kind == "free":
+    if kind in ("free", "sprint"):
         git(root, "push", "-q", "origin", "main")
+    if kind == "sprint":
+        git(root, "switch", "-q", branch)
     hook = root / ".git" / "hooks" / "pre-push"
     hook.write_text("#!/bin/sh\necho 'typecheck: 1 error in pacing.py' >&2\nexit 1\n")
     hook.chmod(0o755)
@@ -217,6 +243,7 @@ def test_a_refused_push_shows_the_hook_output_that_names_the_red(
     assert git(root, "rev-parse", target) == before
     assert git(wt, "ls-remote", "origin", branch) == origin
     assert not trace.exists() and not gh.exists() and not (data / "landed.jsonl").exists()
+    assert not (data / "sprints/1/land.json").exists()
 
 
 def test_free_land_integrates_the_fetched_origin_trunk_and_publishes_it(tmp_path, monkeypatch):
@@ -331,3 +358,25 @@ def test_free_land_conflict_still_refuses(tmp_path, monkeypatch, capsys):
     assert "conflicted files:\ncollision" in err
     assert git(root, "rev-parse", "HEAD") == target
     assert not gh.exists() and not (data / "stories" / "free-fix" / "tested_tree").exists()
+
+
+@pytest.mark.parametrize("override", [False, True])
+def test_sprint_land_conflict_still_refuses(repo, tmp_path, monkeypatch, capsys, override):
+    root, data, hooklog = repo
+    gh = fake_gh(tmp_path, monkeypatch)
+    before = commit(root, {"trunk.txt": "conflict\n"}, "conflict")
+    target = git(root, "rev-parse", "main")
+    git(root, "push", "-q", "origin", "sprint-1")
+    origin = git(root, "ls-remote", "origin", "sprint-1")
+    tree = git(root, "rev-parse", "HEAD^{tree}")
+    with pytest.raises(SystemExit) as exc:
+        xp.main(["sprint", "land", "1", *(["--tested-by", "r"] if override else [])])
+    error = capsys.readouterr().err
+    assert exc.value.code == 2 and "main does not merge cleanly into sprint-1:" in error
+    assert "trunk.txt" in error
+    assert git(root, "status", "--porcelain") == "" and git(root, "rev-parse", "HEAD") == before
+    assert git(root, "rev-parse", "main") == target
+    assert git(root, "rev-parse", "HEAD^{tree}") == tree and not hooklog.exists()
+    assert git(root, "ls-remote", "origin", "sprint-1") == origin
+    assert git(root, "rev-parse", "-q", "--verify", "MERGE_HEAD", check=False) != 0
+    assert not gh.exists() and not (data / "sprints" / "1" / "land.json").exists()

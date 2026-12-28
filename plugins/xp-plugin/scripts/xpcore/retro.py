@@ -131,10 +131,9 @@ def hook_evidence(path) -> str:
         if green is None:
             continue
         try:
-            # A target merged in or moved is not the branch's repair: drop the green probe's target.
-            target = [f"^{green}^2"] if gitx.is_probe(green, cwd=config.repo_root()) else []
-            revs = (f"^{head}", green, *target)
-            commits = gitx.git("log", "--oneline", "--no-merges", *revs, cwd=config.repo_root())
+            commits = gitx.git(
+                "log", "--oneline", "--first-parent", f"{head}..{green}", cwd=config.repo_root()
+            )
             parts.append(commits or f"no commit between {head}..{green}")
         except gitx.GitError as exc:
             parts.append(f"commits between unavailable: {exc}")
