@@ -13,6 +13,10 @@ per-sprint review reports.
 - The retro no longer records a proposed card as a sighting, so a second proposal on
   the same code no longer proposes a refactor milestone. Seam and cap questions
   still do.
+## v1.26.3
+
+- Plans replace an existing-sites or covering-tests list past twenty entries with
+  its search, count and the three rows that best show the pattern.
 
 Release steps: none.
 
