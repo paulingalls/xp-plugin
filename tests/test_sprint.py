@@ -96,7 +96,10 @@ def test_land_tests_the_published_branch_and_post_merge_skips_that_tree(
     git(root, "branch", "-f", "main", "main~1")
     git(root, "update-ref", "refs/remotes/origin/main", "main")
     assert xp.main(["sprint", "land", identifier, "--dry-run"]) == 0
-    assert f"merge main, push {branch}, run the sprint hook, open a PR" in capsys.readouterr().out
+    assert (
+        f"merge main into {branch}, push {branch}, run the sprint hook, open a PR"
+        in capsys.readouterr().out
+    )
     assert git(root, "rev-parse", "HEAD") == before and not gh.exists()
     assert xp.main(["sprint", "land", identifier]) == 0
     assert git(root, "ls-remote", "origin", branch).split()[0] == git(root, "rev-parse", "HEAD")

@@ -5,6 +5,7 @@ import shutil
 import subprocess
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from functools import partial
 from pathlib import Path
 
 from xpcore import cards, gitx, hooks, release, shared, story
@@ -246,23 +247,19 @@ def land(card_id: str, target: str, *, pr: bool, dry_run: bool, tested_by: str |
 
         land_version("patch", path, branch, base, into)
     warn_overlap(branch, into, path)
+    prepare = partial(setup, path, "land", card.id, "fix the command and land again")
     if dry_run:
         how = f"open a PR to {target}" if pr else f"merge into {target}"
         proof = f"run `{card.acceptance}`"
         if tested_by is not None:
             proof = f"skip Acceptance `{card.acceptance}`; Not hook-verified at land: {tested_by}"
-        prepare = "setup, " if tested_by is None else ""
-        print(f"would merge {into} into {branch}, {prepare}push {branch}, {proof}, then {how}")
+        publish(path, branch, into, prepare if tested_by is None else None, dry_run=True)
+        print(f"{proof}, then {how}")
         return 0
-    sha = gitx.git("rev-parse", into, cwd=path)
     body = merge_body(card, branch, base, lead)
     if tested_by is not None:
         body += f"\nNot hook-verified at land: {tested_by}\n"
-    integrate(path, branch, into, sha)
-    if tested_by is None:
-        # Even a hand-integrated branch still has spawn-time resources.
-        setup(path, "land", card.id, "fix the command and land again")
-    push(branch, path)
+    sha = publish(path, branch, into, prepare if tested_by is None else None)
     if tested_by is not None:
         print(f"warning: skipped Acceptance `{card.acceptance}`: {tested_by}")
     else:
@@ -308,24 +305,29 @@ def finish(card: cards.Card, merge: str, path: Path, branch: str, lead: Path, dr
     return 0
 
 
-def integrate(path: Path, branch: str, target: str, sha: str) -> None:
+def publish(path: Path, branch: str, into: str, prepare=None, *, dry_run=False) -> str:
+    if dry_run:
+        setup_step = "setup, " if prepare else ""
+        print(f"would merge {into} into {branch}, {setup_step}push {branch}, ", end="")
+        return ""
+    sha = gitx.git("rev-parse", into, cwd=path)
     try:
         if conflict := gitx.merge(path, sha, "--no-edit"):
-            again = f"in {path}, merge {target}, resolve, commit, then land again"
-            refuse(f"{target} does not merge cleanly into {branch}:\n{conflict}\n{again}")
+            again = f"in {path}, merge {into}, resolve, commit, then land again"
+            refuse(f"{into} does not merge cleanly into {branch}:\n{conflict}\n{again}")
     finally:
         gitx.abort_merge(path)
-
-
-def push(branch: str, cwd) -> None:
-    if "origin" not in gitx.git("remote", cwd=cwd).split():
-        return
-    remote = gitx.git("ls-remote", "origin", f"refs/heads/{branch}", cwd=cwd).split()
-    if remote and remote[0] == gitx.head(cwd):
-        return
+    if prepare:
+        prepare()
+    if "origin" not in gitx.git("remote", cwd=path).split():
+        return sha
+    remote = gitx.git("ls-remote", "origin", f"refs/heads/{branch}", cwd=path).split()
+    if remote and remote[0] == gitx.head(path):
+        return sha
     # Uncaptured: a refusing pre-push hook's own output is what names the red job.
-    if rc := subprocess.run(["git", "push", "-u", "origin", branch], cwd=cwd).returncode:
+    if rc := subprocess.run(["git", "push", "-u", "origin", branch], cwd=path).returncode:
         fail(f"git push exited {rc}; the hook output above names why. Fix, commit, land again")
+    return sha
 
 
 def pull_request(branch: str, target: str, cwd, after: str, *, title: str, body: str) -> int:
