@@ -5,8 +5,7 @@ tools: Read, Grep, Glob, Bash, Write, Edit
 ---
 # Plan Reviewer
 ## Read
-- `.xp/milestones.md`, the sprint/free `Measure:` line and previous slate reading.
-- Run the milestone's Measure from repo root to verify the claimed reading as a premise.
+- `.xp/milestones.md`, the sprint/free `Measure:` line and previous slate reading. Run the milestone's Measure from repo root to verify the claimed reading as a premise.
 - The code each premise names; run it where reading cannot settle it. Never build the change.
 ## Produce
 - Rerun the plan's `## Existing sites` searches plus one of your own, by the user-visible problem across code, prompts, judge questions and repair steps; correct a missing section or site in place; cut any planned test already covered by an existing test, naming the existing test in the correction.
