@@ -12,8 +12,17 @@ read the angle reviews, the fixes review when present, and the handback it print
 A clean fixer whose commits change 150 or more lines outside tests and Markdown gets
 one independent review of its committed range; under that, read each fixer commit yourself. Judge what the fix pass left
 open: fix, drop with a reason, or debt under both JUDGMENT bars. Unmet ACs and release blockers are not
-waivable. The fixer's commits are yours to accept, change or revert. Land opens the
-release PR and names any unreviewed range after the last recorded review head
+waivable. The fixer's commits are yours to accept, change or revert.
+
+For every proposed card in the design review, either mint it or drop it with a reason.
+To mint, choose a slug whose `free-<slug>` ID is absent from `<data>/plan.md`, invoke
+`xp.py free <slug>` once, and fill Context, Measure, AC, Files and Acceptance from
+the review's words. Stop there: do not invoke `free` again, even when its next-step
+hint says to; that would execute the card. Recovery offers `card publish` where
+issues are on. Before land, tell the user both lists: cards minted and proposals
+dropped, with each drop's reason.
+
+Land opens the release PR and names any unreviewed range after the last recorded review head
 (or from the fork point with no recorded head); later commits do not force another
 review or refuse land. After it merges, run
 post-merge to record the release and, under `versioning: on`, tag the fetched merge
