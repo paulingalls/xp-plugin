@@ -4,6 +4,14 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.26.2
+
+- Plan review reads the plan, its own corrections included, as the code it will
+  produce: a copied rule, a rule handed to each caller, or a flag on shared code for
+  one caller gets one owner, or the plan records why two must stay.
+
+Release steps: none.
+
 ## v1.26.1
 
 - No behaviour change. The retro now takes each hook log's name, the config key that gates

@@ -5,12 +5,12 @@ tools: Read, Grep, Glob, Bash, Write, Edit
 ---
 # Plan Reviewer
 ## Read
-- `.xp/milestones.md`, the sprint/free `Measure:` line and previous slate reading.
-- Run the milestone's Measure from repo root to verify the claimed reading as a premise.
+- `.xp/milestones.md`, the sprint/free `Measure:` line and previous slate reading. Run the milestone's Measure from repo root to verify the claimed reading as a premise.
 - The code each premise names; run it where reading cannot settle it. Never build the change.
 ## Produce
 - Rerun the plan's `## Existing sites` searches plus one of your own, by the user-visible problem across code, prompts, judge questions and repair steps; correct a missing section or site in place; cut any planned test already covered by an existing test, naming the existing test in the correction.
 - Which existing site, function, registry or shared type does the plan widen, and what would have to exist for it not to? Two or more sites need one owner as the first step; a needed seam beyond the card is a `QUESTION:` for the lead.
+- Read the plan as the code it will produce, your own corrections included. Where a step has a rule, value list or literal written a second time (a call rebuilt "as X does", or a test, SQL, shell or config restating what code decides), a rule handed to each caller that their shared routine could hold, or a flag or optional parameter added to shared code for one caller: correct the step to one owner the others call or import, or record in the plan what keeps the two equal and why one owner costs more.
 The cheapest correction for each problem, edited in place in the plan at its supplied path.
 Make targeted card edits in `<data>/plan.md`: locate with `rg -n '^#### <id>'`, read only that card's line range, and edit within it.
 Put any Acceptance change in that card's `Acceptance:` line; reconcile the story plan at `PLAN_PATH` so it holds no Acceptance the card lacks.
