@@ -103,7 +103,7 @@ def test_merged_pr_is_not_edited_a_new_one_is_created(tmp_path, monkeypatch, cap
 
 
 @pytest.mark.parametrize("kind", ["story", "free"])
-def test_free_land_redirected_output_preserves_execution_order(
+def test_land_redirected_output_runs_setup_push_then_acceptance(
     tmp_path, monkeypatch, request, kind
 ):
     fake_gh(tmp_path, monkeypatch)
@@ -219,7 +219,7 @@ def test_a_refused_push_shows_the_hook_output_that_names_the_red(
     assert not trace.exists() and not gh.exists() and not (data / "landed.jsonl").exists()
 
 
-def test_free_land_trial_merges_the_fetched_origin_trunk_clean_tree(tmp_path, monkeypatch):
+def test_free_land_integrates_the_fetched_origin_trunk_and_publishes_it(tmp_path, monkeypatch):
     gh = fake_gh(tmp_path, monkeypatch)
     trace = tmp_path / "proof"
     setup = tmp_path / "setup"
@@ -250,7 +250,7 @@ def test_free_land_trial_merges_the_fetched_origin_trunk_clean_tree(tmp_path, mo
 
 
 @pytest.mark.parametrize("kind", ["story", "free"])
-def test_free_land_without_origin_merges_local_trunk_and_says_so(
+def test_land_without_origin_integrates_local_target_and_says_so(
     tmp_path, monkeypatch, capsys, request, kind
 ):
     gh = fake_gh(tmp_path, monkeypatch)
@@ -285,7 +285,9 @@ def test_free_land_walls_the_version_before_the_pr(tmp_path, monkeypatch, capsys
     assert not gh.exists() and not git(root, "ls-remote", "origin", "free-fix-x")
 
 
-def test_free_land_records_evidence_and_trial_tree(tmp_path, monkeypatch, capsys):
+def test_free_land_with_evidence_integrates_publishes_and_records_tree(
+    tmp_path, monkeypatch, capsys
+):
     gh = fake_gh(tmp_path, monkeypatch)
     trace = tmp_path / "acceptance-ran"
     command = f"touch {trace}; exit 1"
