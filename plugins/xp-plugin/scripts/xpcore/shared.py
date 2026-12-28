@@ -254,6 +254,20 @@ def cmd_claim(args) -> int:
     return 0
 
 
+def _completion_commands(card, sha, retiring, *, recovery=False):
+    number = _issue(card)[1:]
+    if retiring:
+        command = ["issue", "close", number, "--reason", "not planned"]
+        return [command if recovery else [*command, "--comment", f"Retired unshipped at {sha}"]]
+    if card.field("Evidence"):
+        # An Evidence card stays open until resolve, so recovery must not close it.
+        return ([] if recovery else [["label", "create", "merged"]]) + [
+            ["issue", "edit", number, "--add-label", "merged"],
+            ["issue", "comment", number, "--body", f"Merged as {sha}"],
+        ]
+    return [["issue", "close", number, "--comment", f"Merged as {sha}"]]
+
+
 def complete_issues(completed: list[cards.Card], sha: str, retired=()) -> None:
     commands = []
     pending = [(card, False) for card in completed] + [(card, True) for card in retired]
@@ -266,45 +280,22 @@ def complete_issues(completed: list[cards.Card], sha: str, retired=()) -> None:
             # Nothing has changed yet, so every command is still the lead's to run.
             left = [shlex.join(["gh", *cmd]) for _, cmd in commands]
             for rest, retiring in pending[index:]:
-                if not (ref := _issue(rest)):
+                if not _issue(rest):
                     continue
-                if retiring:
-                    left.append(
-                        f"gh issue close {ref[1:]} --reason 'not planned'"
-                        "  # if labelled card and unheld"
-                    )
-                elif rest.field("Evidence"):
-                    # An Evidence card stays open until resolve, so recovery must not close it.
-                    left.append(f"gh issue edit {ref[1:]} --add-label merged  # if labelled card")
-                    left.append(
-                        f"gh issue comment {ref[1:]} --body 'Merged as {sha}'  # if labelled card"
-                    )
-                else:
-                    left.append(
-                        f"gh issue close {ref[1:]} --comment 'Merged as {sha}'  # if labelled card"
-                    )
+                condition = "  # if labelled card" + (" and unheld" if retiring else "")
+                left.extend(
+                    shlex.join(["gh", *cmd]) + condition
+                    for cmd in _completion_commands(rest, sha, retiring, recovery=True)
+                )
             refuse(f"{issue}: {exc}; release recorded. Finish manually:\n" + "\n".join(left))
         if "card" not in labels:
             print(f"{issue} is not a card issue; close it with xp.py resolve")
             continue
-        number = issue[1:]
-        if is_retired:
-            if others := [h for h in holders if h != owner()]:
-                # A retired card another clone holds is its work, not ours to close.
-                print(f"{issue}: left open for its holder {', '.join(others)}")
-                continue
-            close = ["issue", "close", number, "--reason", "not planned"]
-            commands.append((issue, [*close, "--comment", f"Retired unshipped at {sha}"]))
-        elif card.field("Evidence"):
-            commands.extend(
-                [
-                    (issue, ["label", "create", "merged"]),
-                    (issue, ["issue", "edit", number, "--add-label", "merged"]),
-                    (issue, ["issue", "comment", number, "--body", f"Merged as {sha}"]),
-                ]
-            )
-        else:
-            commands.append((issue, ["issue", "close", number, "--comment", f"Merged as {sha}"]))
+        if is_retired and (others := [h for h in holders if h != owner()]):
+            # A retired card another clone holds is its work, not ours to close.
+            print(f"{issue}: left open for its holder {', '.join(others)}")
+            continue
+        commands.extend((issue, cmd) for cmd in _completion_commands(card, sha, is_retired))
     for index, (issue, command) in enumerate(commands):
         try:
             if command[:2] == ["label", "create"]:
