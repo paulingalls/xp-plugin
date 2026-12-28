@@ -75,7 +75,7 @@ def test_clean_trial_merge_then_abort(repo):
     commit(repo, "c.txt", "three\n", "add c")
     before = gitx.head(repo)
     try:
-        assert gitx.trial_merge(repo, "story") == ""
+        assert gitx.merge(repo, "story", "--no-commit") == ""
         assert (repo / "b.txt").exists()
     finally:
         gitx.abort_merge(repo)
@@ -90,7 +90,7 @@ def test_conflicting_trial_merge_reports_and_abort_restores(repo):
     commit(repo, "a.txt", "main side\n", "main edit")
     before = gitx.head(repo)
     try:
-        conflict = gitx.trial_merge(repo, "story")
+        conflict = gitx.merge(repo, "story", "--no-commit")
         assert "CONFLICT" in conflict and "conflicted files:\na.txt" in conflict
     finally:
         gitx.abort_merge(repo)

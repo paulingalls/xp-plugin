@@ -18,7 +18,13 @@ from xpcore.config import (
     sprint_branch_name,
     trunk,
 )
-from xpcore.land import detached, fetched_trunk, pull_request, release_commit, unreviewed_range
+from xpcore.land import (
+    detached,
+    fetched_trunk,
+    pull_request,
+    release_commit,
+    unreviewed_range,
+)
 from xpcore.story import QUESTION, QUESTION_ANSWER, last_reviewed, stamp
 
 REVIEW = re.compile(r"review-(\d+)\.([\w-]+)\.md")
@@ -261,7 +267,7 @@ def green_hook(root: Path, log_id: str) -> None:
 def trial_hook(root: Path, main: str, log_id: str, tested_by: str | None) -> str:
     sha = gitx.git("rev-parse", main, cwd=root)
     try:
-        if conflict := gitx.trial_merge(root, sha):
+        if conflict := gitx.merge(root, sha, "--no-commit"):
             refuse(f"{main} does not merge cleanly:\n{conflict}\nmerge {main} in, resolve, land")
         tree = gitx.git("write-tree", cwd=root)
     finally:

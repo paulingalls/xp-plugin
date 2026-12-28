@@ -108,30 +108,6 @@ def setup(path: Path, slot: str, identity: str, retry: str) -> None:
         refuse(f"worktree_setup `{line}` exited {rc}; read {hooks.log_path(log_id)}; {retry}")
 
 
-def accept(
-    card: cards.Card, path: Path, branch: str, target: str, sha: str, tested_by: str | None
-) -> str:
-    try:
-        if conflict := gitx.trial_merge(path, sha):
-            refuse(
-                f"{target} does not merge cleanly into {branch}:\n{conflict}\nmerge {target}"
-                f" into {branch} in {path}, resolve, review again, then land"
-            )
-        tree = gitx.git("write-tree", cwd=path)
-    finally:
-        gitx.abort_merge(path)
-    if tested_by is not None:
-        print(f"warning: skipped Acceptance `{card.acceptance}`: {tested_by}")
-    else:
-        probe = gitx.probe_commit(tree, gitx.head(path), sha, cwd=path)
-        with detached(path, probe):
-            # Always: a branch that merged its target by hand still has spawn-time resources.
-            setup(path, "land", card.id, "fix the command and land again")
-            where, then = f"{branch} merged with {target}", "fix it on the branch, then land again"
-            acceptance(card, path, hooks.slot_id("acceptance", card.id), where, then)
-    return tree
-
-
 def fetched_trunk(target: str, path: Path) -> str:
     """The ref a PR will merge into: origin's trunk, fetched now, or the local one."""
     if "origin" not in gitx.git("remote", cwd=path).split():
@@ -272,7 +248,24 @@ def land(card_id: str, target: str, *, pr: bool, dry_run: bool, tested_by: str |
         print(f"would trial-merge {into} into {branch}, {proof}, then {how}")
         return 0
     sha = gitx.git("rev-parse", into, cwd=path)
-    tree = accept(card, path, branch, into, sha, tested_by)
+    try:
+        if conflict := gitx.merge(path, sha, "--no-commit"):
+            refuse(
+                f"{into} does not merge cleanly into {branch}:\n{conflict}\nmerge {into}"
+                f" into {branch} in {path}, resolve, review again, then land"
+            )
+        tree = gitx.git("write-tree", cwd=path)
+    finally:
+        gitx.abort_merge(path)
+    if tested_by is not None:
+        print(f"warning: skipped Acceptance `{card.acceptance}`: {tested_by}")
+    else:
+        probe = gitx.probe_commit(tree, gitx.head(path), sha, cwd=path)
+        with detached(path, probe):
+            # Always: a branch that merged its target by hand still has spawn-time resources.
+            setup(path, "land", card.id, "fix the command and land again")
+            where, then = f"{branch} merged with {into}", "fix it on the branch, then land again"
+            acceptance(card, path, hooks.slot_id("acceptance", card.id), where, then)
     if pr:
         story_dir(card.id).mkdir(parents=True, exist_ok=True)
         (story_dir(card.id) / "tested_tree").write_text(tree + "\n")

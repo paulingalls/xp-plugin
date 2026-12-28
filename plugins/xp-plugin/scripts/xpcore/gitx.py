@@ -88,9 +88,9 @@ def fork_point(branch: str, base: str, cwd=None) -> str:
     return git("merge-base", base, branch, cwd=cwd)
 
 
-def trial_merge(cwd, ref: str) -> str:
+def merge(cwd, ref: str, *options: str) -> str:
     """ "" when `ref` merges cleanly, else the conflict text. The caller aborts in a finally."""
-    proc = _run(("merge", "--no-commit", "--no-ff", ref), cwd)
+    proc = _run(("merge", "--no-ff", *options, ref), cwd)
     if proc.returncode == 0:
         return ""
     conflicted = git("diff", "--name-only", "--diff-filter=U", cwd=cwd, check=False)

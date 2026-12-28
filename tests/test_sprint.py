@@ -81,6 +81,7 @@ def test_land_tests_the_clean_tree_trial_merge_and_post_merge_skips_that_tree(
     target = git(root, "rev-parse", "origin/main")
     branch_tree = git(root, "rev-parse", "HEAD^{tree}")
     assert xp.main(["sprint", "land", identifier]) == 0
+    assert git(root, "ls-remote", "origin", branch).split()[0] == before
     assert hooklog.read_text() == "ran\n"
     assert f"--base main --head {branch} --title Sprint {identifier} --body " in gh.read_text()
     assert "v1.2.0" in gh.read_text() and "review-1.test-vacuity.md" in gh.read_text()
