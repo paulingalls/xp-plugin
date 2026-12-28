@@ -19,8 +19,10 @@ To mint, choose a slug whose `free-<slug>` ID is absent from `<data>/plan.md`, i
 `xp.py free <slug>` once, and fill Context, Measure, AC, Files and Acceptance from
 the review's words. Stop there: do not invoke `free` again, even when its next-step
 hint says to; that would execute the card. Recovery offers `card publish` where
-issues are on. Before land, tell the user both lists: cards minted and proposals
-dropped, with each drop's reason.
+issues are on. Record each drop before land with
+`xp.py note "dropped proposal: <card in the review's words>: <reason>"`.
+Before land, tell the user both lists: cards minted and proposals dropped, with
+each drop's reason.
 
 Land opens the release PR and names any unreviewed range after the last recorded review head
 (or from the fork point with no recorded head); later commits do not force another
