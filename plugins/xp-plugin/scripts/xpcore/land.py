@@ -80,7 +80,7 @@ def warn_overlap(branch: str, target: str, cwd) -> None:
 def advise_trunk_drift(target: str, path: Path) -> None:
     try:
         main = trunk()
-        if "origin" in gitx.git("remote", cwd=path).split():
+        if gitx.has_origin(path):
             gitx.fetch_trunk(main, path)
             main = f"origin/{main}"
         missing = f"{target}..{main}"
@@ -116,8 +116,7 @@ def setup(path: Path, slot: str, identity: str, retry: str) -> None:
 
 
 def fetched_trunk(target: str, path: Path) -> str:
-    """The ref a PR will merge into: origin's trunk, fetched now, or the local one."""
-    if "origin" not in gitx.git("remote", cwd=path).split():
+    if not gitx.has_origin(path):
         print(f"no remote named origin; using the local {target}")
         return target
     gitx.git("fetch", "origin", target, cwd=path)
@@ -319,7 +318,7 @@ def publish(path: Path, branch: str, into: str, prepare=None, *, dry_run=False) 
         gitx.abort_merge(path)
     if prepare:
         prepare()
-    if "origin" not in gitx.git("remote", cwd=path).split():
+    if not gitx.has_origin(path):
         return sha
     remote = gitx.git("ls-remote", "origin", f"refs/heads/{branch}", cwd=path).split()
     if remote and remote[0] == gitx.head(path):
@@ -331,7 +330,7 @@ def publish(path: Path, branch: str, into: str, prepare=None, *, dry_run=False) 
 
 
 def pull_request(branch: str, target: str, cwd, after: str, *, title: str, body: str) -> int:
-    if "origin" not in gitx.git("remote", cwd=cwd).split():
+    if not gitx.has_origin(cwd):
         print(f"no remote named origin; push {branch}, open the PR to {target} by hand, {after}")
         return 0
     content = ["--title", title, "--body", body]

@@ -1,5 +1,3 @@
-"""Git, spoken through one helper so every failure carries the command that failed."""
-
 import subprocess
 from pathlib import Path
 
@@ -21,6 +19,10 @@ def git(*args: str, cwd=None, check: bool = True) -> str:
         )
         raise GitError(f"git {' '.join(args)}: {detail or f'rc {proc.returncode}'}")
     return proc.stdout.strip("\n")
+
+
+def has_origin(cwd) -> bool:
+    return "origin" in git("remote", cwd=cwd).split()
 
 
 def fetch_trunk(main, cwd):
