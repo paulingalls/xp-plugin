@@ -18,3 +18,4 @@ roles:                 # harness/model[/effort]; a card's Executor: line overrid
   angle-reviewer: claude/claude-opus-5-5   # the sprint diff is codex's
   angle-triage: claude/claude-haiku-5-5    # security only; exact CLEAR skips the full review
   fixer: codex/gpt-6.1-sol/medium
+worktree_setup: bun install --frozen-lockfile

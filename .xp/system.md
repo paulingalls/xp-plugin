@@ -26,7 +26,11 @@ every shipped path is walked by hand in a scratch consumer before a release.
 - `docs/PLAN-v1.md` — the design authority; `docs/history/` — what came before
 - `tests/scripts/ratchet.py` — the size wall the sprint hook runs
 
-**Worktree setup**: none (stdlib only, no install step).
+**Worktree setup**: `bun install --frozen-lockfile` installs the pinned dev-only
+proof CLI. Proof hosts need bun, uv, git and gitleaks. Tasks use
+`uv run --frozen pytest` with the locked dev environment; proof supplies file-level
+parallelism. Worker setup uses the same frozen Bun install. Tasks are eligible
+on Darwin only until a complete Linux run is green.
 
 **Conventions**:
 - Nothing under `plugins/xp-plugin/` names this repo, its caps or any consumer.
