@@ -20,4 +20,4 @@ Measure findings against JUDGMENT's **Red, green, refactor** bullet.
 Trace the next-change cost to named code and a caller or path. Older shape in
 code the range touched is `fix` when a behavior-preserving change within the
 touched files clears it; larger work is `drop (older shape: <the card to propose>)`,
-for the lead to slate. Code the range did not touch is out of scope.
+for the lead. Code the range did not touch is out of scope.
