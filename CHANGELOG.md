@@ -6,8 +6,9 @@ per-sprint review reports.
 
 ## v1.26.2
 
-- Plan review reads its own corrections as the code they will produce, keeping
-  copied rules, per-caller rules and one-caller flags with one owner where possible.
+- Plan review reads the plan, its own corrections included, as the code it will
+  produce: a copied rule, a rule handed to each caller, or a flag on shared code for
+  one caller gets one owner, or the plan records why two must stay.
 
 Release steps: none.
 
