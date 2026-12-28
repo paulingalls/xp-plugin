@@ -70,6 +70,8 @@ def main():
     files = sorted(Path("tests").glob("test_*.py"))
     edges = local_dependencies(files)
     partition = collect_partition()
+    if missed := (partition.quick | partition.late) - {path.resolve() for path in files}:
+        raise ValueError(f"no task would run {sorted(map(str, missed))}; use tests/test_*.py")
     tasks = {}
     for path in files:
         name = path.stem.removeprefix("test_")
