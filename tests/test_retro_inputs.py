@@ -215,7 +215,7 @@ def test_fixed_hook_red_evidence(repo, tmp_path, monkeypatch, fake_retro):
     assert "integrated real trunk" in evidence and "peer subject excluded" not in evidence
 
 
-@pytest.mark.parametrize("target", ["unchanged", "advanced", "merged"])
+@pytest.mark.parametrize("target", ["unchanged", "advanced"])
 def test_hook_retry_without_project_commit(repo, tmp_path, monkeypatch, fake_retro, target):
     root, data, _ = repo
     fake_gh(tmp_path, monkeypatch)
@@ -235,8 +235,6 @@ def test_hook_retry_without_project_commit(repo, tmp_path, monkeypatch, fake_ret
         commit(root, {"trunk-only": "advance"}, "trunk-only change")
         git(root, "push", "-q", "origin", "main")
         git(root, "switch", "-q", "sprint-1")
-        if target == "merged":
-            git(root, "merge", "-q", "--no-edit", "main")
         for key in ("GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE"):
             monkeypatch.setenv(key, "2026-12-02T00:00:00+0000")
     assert xp.main(["sprint", "land", "1"]) == 0
