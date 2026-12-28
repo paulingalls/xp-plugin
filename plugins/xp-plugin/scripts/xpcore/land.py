@@ -246,6 +246,7 @@ def land(card_id: str, target: str, *, pr: bool, dry_run: bool, tested_by: str |
 
         land_version("patch", path, branch, base, into)
     warn_overlap(branch, into, path)
+    # Even a hand-integrated branch still has spawn-time resources.
     prepare = partial(setup, path, "land", card.id, "fix the command and land again")
     if dry_run:
         how = f"open a PR to {target}" if pr else f"merge into {target}"
@@ -318,13 +319,11 @@ def publish(path: Path, branch: str, into: str, prepare=None, *, dry_run=False) 
         gitx.abort_merge(path)
     if prepare:
         prepare()
-    if not gitx.has_origin(path):
-        return sha
-    remote = gitx.git("ls-remote", "origin", f"refs/heads/{branch}", cwd=path).split()
-    if remote and remote[0] == gitx.head(path):
-        return sha
+    held = ("ls-remote", "origin", f"refs/heads/{branch}")
+    unheld = gitx.has_origin(path) and gitx.head(path) not in gitx.git(*held, cwd=path)
     # Uncaptured: a refusing pre-push hook's own output is what names the red job.
-    if rc := subprocess.run(["git", "push", "-u", "origin", branch], cwd=path).returncode:
+    push = ["git", "push", "-u", "origin", branch]
+    if unheld and (rc := subprocess.run(push, cwd=path).returncode):
         fail(f"git push exited {rc}; the hook output above names why. Fix, commit, land again")
     return sha
 

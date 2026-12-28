@@ -127,6 +127,8 @@ def changed_files(base: str, head: str, cwd=None) -> list[str]:
 
 
 def range_map(base: str, head: str, cwd) -> str:
+    """What a reviewer gets instead of the hunks: it reads the diff per file, at the size it
+    chooses."""
     return (
         f"## Commit range {base}..{head} in {cwd}\n"
         f"Run `git diff {base}..{head}` there, per file as you need it.\n\n"

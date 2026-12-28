@@ -274,7 +274,7 @@ hook. The pre-push hook runs first: it cannot rely on dependencies installed onl
 the sprint hook, and sprints have no worktree_setup. A red hook leaves the published
 branch for repair and retry, without opening a PR. Green records tested_tree and
 version in land.json, then opens the PR. PR handling owns creation/update only.
-Its body names `unreviewed: <sha>..<tip>` when commits
+Its body names `unreviewed: <sha>..<tip> ^<base>` when commits
 follow the last recorded review head, selecting rounds numerically and preferring
 the fixes review within a round. With no recorded head, the range starts at the
 fetched-trunk fork point. Later lead commits are disclosed; they do not force
