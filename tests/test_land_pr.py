@@ -19,7 +19,7 @@ from test_land import (
 )
 from test_land import story as story
 from test_sprint import repo as repo
-from xpcore import cards, land
+from xpcore import cards, land, launch
 
 URL = "https://example.test/pull/232"
 
@@ -246,7 +246,10 @@ def test_a_refused_push_shows_the_hook_output_that_names_the_red(
     assert not (data / "sprints/1/land.json").exists()
 
 
-def test_free_land_integrates_the_fetched_origin_trunk_and_publishes_it(tmp_path, monkeypatch):
+@pytest.mark.parametrize("ahead", ["origin", "local"])
+def test_free_land_integrates_the_fetched_origin_trunk_and_publishes_it(
+    tmp_path, monkeypatch, capsys, ahead
+):
     gh = fake_gh(tmp_path, monkeypatch)
     trace = tmp_path / "proof"
     setup = tmp_path / "setup"
@@ -274,6 +277,33 @@ def test_free_land_integrates_the_fetched_origin_trunk_and_publishes_it(tmp_path
     assert tested != tree and git(wt, "status", "--porcelain") == ""
     assert git(wt, "branch", "--show-current") == "free-fix-x"
     assert git(wt, "rev-parse", "HEAD", "HEAD^{tree}").splitlines() == [probe, tested]
+    base = git(root, "rev-parse", "origin/main")
+    own = {tip, probe}
+    if ahead == "local":
+        git(root, "merge", "-q", "--no-edit", "origin/main")
+        base = commit(root, {"local-peer": "keep"}, "local peer excluded")
+        git(wt, "merge", "-q", "--no-ff", "main", "-m", "integrated local trunk")
+        own.add(git(wt, "rev-parse", "HEAD"))
+    refs = git(root, "rev-parse", "main", "origin/main")
+    head = git(wt, "rev-parse", "HEAD")
+    assert set(git(wt, "rev-list", f"{base}..HEAD").splitlines()) == own
+    assert xp.main(["story", "review", "free-fix", "--dry-run"]) == 0
+    dry = capsys.readouterr().out
+    prompts = []
+
+    def reviewer(role, prompt, cwd, log_id, **kwargs):
+        assert role == "reviewer" and cwd == wt
+        prompts.append(prompt)
+        (data / "stories/free-fix/review-1.md").write_text("ok\n")
+        return subprocess.CompletedProcess([], 0, "", "")
+
+    monkeypatch.setattr(launch, "run_agent", reviewer)
+    assert xp.main(["story", "review", "free-fix"]) == 0
+    assert f"## Commit range {base}..{head}" in prompts[0]
+    expected = git(wt, "log", "--format=%h %s", f"{base}..{head}")
+    assert f"### Log\n{expected}\n\n### Files" in prompts[0]
+    assert f"would run the reviewer over {base}..{head}" in dry
+    assert git(root, "rev-parse", "main", "origin/main") == refs
 
 
 @pytest.mark.parametrize("kind", ["story", "free"])
