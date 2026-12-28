@@ -52,13 +52,12 @@ def agent_argv(harness: str, model: str, effort: str, sandbox: str = "") -> list
 
 
 def codex_widening(cwd: Path) -> list[str]:
-    """A linked worktree keeps its refs and objects in the main repo's git dir, outside
-    the workspace codex may write, so committing there needs that dir granted too."""
-    try:
-        common = gitx.common_dir(cwd)
-    except gitx.GitError:
-        return []
-    return [] if common.is_relative_to(Path(cwd).resolve()) else ["--add-dir", str(common)]
+    """A linked worktree commits through the main repo's git dir and its own dir under it.
+    Both lie outside the workspace, and codex write-protects the second unless it is named."""
+    ask = ("rev-parse", "--path-format=absolute", "--git-common-dir", "--git-dir")
+    dirs = gitx.git(*ask, cwd=cwd, check=False).splitlines()
+    outside = [d for d in dirs if not Path(d).is_relative_to(Path(cwd).resolve())]
+    return [arg for d in outside for arg in ("--add-dir", d)]
 
 
 def sandbox_line(argv: list[str]) -> str:

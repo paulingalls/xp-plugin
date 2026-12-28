@@ -41,7 +41,7 @@ cut, measured per consuming-project story, not per line:
    review never forces another review; land discloses the unreviewed range and the next
    review up (sprint review for a story, the human for a sprint) is the net.
 5. **Hard properties live in git hooks or in the plugin doing the thing itself.** Merge,
-   trial merge, version wall, tag. Nothing else refuses.
+   target integration, version wall, tag. Nothing else refuses.
 6. **Charters say what to read, what to produce, what you own.** Never how the mechanism
    around the agent works.
 7. **Nothing under `plugins/xp-plugin/` exists for this repo's benefit.** Our caps and
@@ -113,8 +113,9 @@ Optional `worktree_setup` and `worktree_teardown` shell lines run inside the wor
 creation (before agents) and removal. Setup must be safe to re-run in an existing
 worktree; teardown must be safe to run twice. Spawn setup failure removes only the
 worktree and branch created by that attempt; teardown failure warns and cleanup continues.
-Story and free land rerun setup before Acceptance, detached at the trial merge;
-setup failure refuses land. Free land tears down after PR handoff
+Story and free land integrate the target on the attached branch, rerun setup,
+push, then run Acceptance. Setup failure refuses before push; Acceptance failure
+keeps the integrated branch already published for repair. Free land tears down after PR handoff
 but keeps the worktree and branch. Changed-tree free post-merge reruns setup before
 Acceptance; setup failure keeps the worktree and refuses the release. Close tears down
 again and removes the worktree.
@@ -139,15 +140,16 @@ extra role seats.
   project. A hook refuses at run time while its command still reads `EDIT-ME`.
 - **pre-push**: secrets scan, the project's broader tests.
 - **sprint**: a named hook (`lefthook run sprint`, or `.githooks/sprint`) the plugin invokes
-  once at sprint land on the trial-merged tree and once at post-merge if the merged tree
-  differs. This is the release boundary and the only suite the plugin ever starts.
+  once at sprint land on the clean, pushed branch containing fetched trunk and once
+  at post-merge if the merged tree differs. This is the release boundary and the only suite the plugin ever starts.
 - **nightly**: a named hook the project wires to its own scheduler for the expensive tier.
   The plugin never runs it.
 - **Acceptance** replaces `Verify:` on the card. It is one shell line, run from the repo root,
   that executes the card's acceptance criteria. Gherkin is the recommended form: the card's
   ACs are the scenarios, the feature file is the test, the Acceptance line runs it with the
   project's runner. A project without a runner names a test command. The executor runs it
-  before handing back, the diff reviewer runs it, and land runs it on the trial-merged tree.
+  before handing back, the diff reviewer runs it, and land runs it on the attached
+  integrated branch after push.
   Expensive scenarios carry a tag the sprint hook excludes and nightly includes.
 
 Test commands live in exactly one place, the hook config. The plugin never restates them.
@@ -165,12 +167,12 @@ xp.py recover                     show milestone Measures, print digest, card st
 xp.py sprint plan <id>            fresh slate reviewer reads the slate, writes sprints/<id>/slate-review.md
 xp.py sprint open <id>            cut sprint-<id>, record it
 xp.py sprint review <id>          diff reviewers (one per angle) over fetched-trunk merge base..sprint; one fix pass, then one review if it commits
-xp.py sprint land <id>            version wall, trial merge, `sprint` hook, PR naming unreviewed commits
+xp.py sprint land <id>            version wall, merge fetched trunk, push, `sprint` hook, PR naming unreviewed commits
 xp.py sprint post-merge <id> [--tested-by REASON]  fetched merge: proof if needed, tag, release.json, delete branch
 
 xp.py story <id>                  worktree, planner, plan reviewer, executor, diff reviewer; idempotent
 xp.py story review <id>           one more diff review, on request
-xp.py story land <id>             trial merge, Acceptance on merged tree, merge, [done], landed.jsonl
+xp.py story land <id>             merge target, setup, push, Acceptance, close, landed.jsonl
 
 xp.py free <slug>                 branch from trunk, mint the card, then same as story
 xp.py free land <slug>            as story land, target trunk, PR
@@ -249,19 +251,37 @@ The finder, verifier, closer and card-refresher stages do not exist.
 
 ## 9. Land
 
-Story land trial-merges the sprint tip into the clean story worktree, runs Acceptance,
-then merges into the clean on-sprint lead checkout. Reviews and unreviewed commits are
-named in the body; close tears down, removes worktree and branch, records landed.jsonl,
-and marks the card done. Free land instead fetches trunk, tests the trial merge, opens
-a PR, records tested_tree and the handed-off PR head SHA in the story directory's tip
-file, and tears down while retaining the worktree and branch.
-Sprint land tests the trial merge of fetched trunk, records tested_tree and version in
-land.json, and opens a PR. Its body names `unreviewed: <sha>..<tip>` when commits
+Story/free land capture the base and review disclosure before integrating the target's
+frozen tip into the clean, attached branch. If the tip is already included, no merge
+is made. A conflict refuses with filenames and restores the branch and tree without
+pushing. Setup runs on the integrated tree, then land pushes the branch to origin,
+then runs Acceptance at that HEAD. Without origin, only transport is skipped. When
+origin already holds HEAD (checked with ls-remote), no push or pre-push hook repeats.
+Setup-red keeps the integrated commit locally; Acceptance-red keeps it on origin too.
+Both leave the target and card untouched for repair and retry. Clean two-parent
+merges do not alone trigger unreviewed disclosure on retry; resolution work does.
+The range still ends at the branch tip.
+
+Story land then merges into the clean on-sprint lead checkout with --no-ff. Reviews
+and unreviewed commits are named in the body; close tears down, removes the local
+worktree and branch, records landed.jsonl, and marks the card done. Origin retains
+the branch at the tested commit. Free land instead fetches trunk before integration,
+opens a PR, records tested_tree and the handed-off PR head SHA in the story directory's
+tip file, and tears down while retaining the worktree and branch.
+Sprint land assembles its PR body before integration, merges fetched trunk using the
+shared integration helper, pushes using the shared push helper, then runs the sprint
+hook. The pre-push hook runs first: it cannot rely on dependencies installed only by
+the sprint hook, and sprints have no worktree_setup. A red hook leaves the published
+branch for repair and retry, without opening a PR. Green records tested_tree and
+version in land.json, then opens the PR. PR handling owns creation/update only.
+Its body names `unreviewed: <sha>..<tip> ^<base>` when commits
 follow the last recorded review head, selecting rounds numerically and preferring
 the fixes review within a round. With no recorded head, the range starts at the
 fetched-trunk fork point. Later lead commits are disclosed; they do not force
 another review or refuse land. With versioning on, it first walls the version. Land accepts nonblank --tested-by evidence,
 warning and recording it in the story merge body or free/sprint PR body.
+For story/free, evidence skips only setup and Acceptance; integration and push still
+run. Sprint still merges and pushes, skipping only the sprint hook.
 
 Both post-merges fetch origin's trunk (local trunk without origin). Resolve the merge
 commit with the branch tip as a later parent; fast-forwards use the branch tip.
@@ -286,7 +306,11 @@ landed.jsonl or release.json. Empty evidence refuses. Dry-runs fetch but run no 
 Unchanged trees or evidence allow post-merge from a dirty checkout on another branch.
 Sprint post-merge requires leaving the sprint branch so deletion can succeed. It runs
 sprint-close in the invoking checkout, tags under versioning on, writes release.json,
-deletes the branch, then clears the branch record; tagged retries skip sprint-close. Free close tears down and removes
+deletes origin's contained slate branches in one deletion-only push with leases,
+then deletes the local sprint branch and clears its record; tagged retries skip
+sprint-close. Uncontained or concurrently advanced branches stay. A refused remote
+deletion warns that the release already happened and local cleanup continues.
+Free close tears down and removes
 the worktree if it still exists, deletes a captured branch, records
 the selected SHA and marks done.
 
@@ -396,7 +420,7 @@ a bypass. In order:
 2. Write `xp.py` as the single entry point over the kept modules. Reconnect: story spawn
    as §7's idempotent walk, land as §9, sprint plan/review as §8. Commit per piece.
 3. Rewrite the four charters, EXECUTOR.md, PROCESS.md, the five skills, `templates/`.
-4. Write new tests only for hard properties: trial merge runs Acceptance on the merged tree,
+4. Write new tests only for hard properties: land runs Acceptance on the published integrated tree,
    version wall refuses a mismatch, idempotent spawn runs only missing stages, record
    polarity. Fault-inject each.
 5. Walk one story end to end on Claude and one on Codex in a scratch consumer, then the

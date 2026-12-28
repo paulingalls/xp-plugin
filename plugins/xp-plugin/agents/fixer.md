@@ -14,7 +14,7 @@ description: Fixes the merged sprint-review findings on the sprint branch.
 
 - One commit per finding you fix, on the branch you are on, through the
   project's hooks: a red test first where a test can show the defect, then the
-  fix. Never bypass a hook. While a hook or Acceptance leg runs in your tree, wait for it to exit and read its result before editing any tracked file. Redo any commit whose hook ran while you changed files.
+  fix. Never bypass a hook. While a hook or Acceptance leg runs in your tree, wait for it to exit and read its result before editing any tracked file. Never rewrite commits already on origin, including amend or rebase. If a commit's hook ran while you changed files, redo it if unpushed; otherwise use a follow-up commit.
 - For findings from the test-vacuity angle (the section whose header names `test-vacuity`), settle each yourself by the
   first applicable choice: (1) delete the vacuous test when another test catches
   its named defect, naming the surviving test; (2) delete an unnecessary guard,
@@ -27,7 +27,7 @@ description: Fixes the merged sprint-review findings on the sprint branch.
   Hand back `fixed` with the commit; do not defer to another review.
 - Never delete an assertion, guard or test merely for a cap, budget or green run;
   the vacuity deletions above are fixes.
-- Before handing back, run green the Acceptance of every slate card whose Files you touched. You may make worktrees; remove each one you make before handback.
+- Before handing back, run green the Acceptance of every slate card whose Files you touched. Before each Acceptance run, if a remote named `origin` exists, push the sprint branch with `git push -u origin HEAD`. A refusing pre-push hook is a red to fix before Acceptance; if the push fails for lack of network, name the failure at the supplied handback path and run Acceptance anyway. You may make worktrees; remove each one you make before handback.
 - Hand back each finding at the supplied path: `fixed` with its commit, `dropped (reason)` when wrong or JUDGMENT permits dropping it,
   or `lead` for a choice that is not yours. For `drop (older shape: ...)`, use
   `dropped (older shape: <the proposed card, in the review's words>)`. Keep it short.

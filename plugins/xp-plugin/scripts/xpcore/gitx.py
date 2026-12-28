@@ -1,9 +1,5 @@
-"""Git, spoken through one helper so every failure carries the command that failed."""
-
 import subprocess
 from pathlib import Path
-
-PROBE = "probe"
 
 
 class GitError(Exception):
@@ -25,6 +21,10 @@ def git(*args: str, cwd=None, check: bool = True) -> str:
     return proc.stdout.strip("\n")
 
 
+def has_origin(cwd) -> bool:
+    return "origin" in git("remote", cwd=cwd).split()
+
+
 def fetch_trunk(main, cwd):
     git("fetch", "--no-tags", "origin", f"+refs/heads/{main}:refs/remotes/origin/{main}", cwd=cwd)
 
@@ -40,10 +40,6 @@ def current_branch(cwd=None) -> str:
 
 def is_dirty(cwd=None) -> bool:
     return bool(git("status", "--porcelain", "--untracked-files=normal", cwd=cwd))
-
-
-def branch_exists(name: str, cwd=None) -> bool:
-    return _run(("show-ref", "--verify", "--quiet", f"refs/heads/{name}"), cwd).returncode == 0
 
 
 def ref_exists(ref: str, cwd=None) -> bool:
@@ -77,20 +73,21 @@ def probe_commit(tree: str, *parents: str, cwd=None) -> str:
     args = ["-c", "user.name=xp", "-c", "user.email=xp@localhost", "commit-tree", tree]
     for parent in parents:
         args += ["-p", parent]
-    return git(*args, "-m", PROBE, cwd=cwd)
-
-
-def is_probe(sha: str, cwd=None) -> bool:
-    return git("show", "-s", "--format=%s", sha, cwd=cwd) == PROBE
+    return git(*args, "-m", "probe", cwd=cwd)
 
 
 def fork_point(branch: str, base: str, cwd=None) -> str:
     return git("merge-base", base, branch, cwd=cwd)
 
 
-def trial_merge(cwd, ref: str) -> str:
+def own_fork(base: str, cwd) -> str:
+    remote = [f"origin/{base}"] if ref_exists(f"origin/{base}", cwd) else []
+    return git("merge-base", "HEAD", base, *remote, cwd=cwd)
+
+
+def merge(cwd, ref: str, *options: str) -> str:
     """ "" when `ref` merges cleanly, else the conflict text. The caller aborts in a finally."""
-    proc = _run(("merge", "--no-commit", "--no-ff", ref), cwd)
+    proc = _run(("merge", "--no-ff", *options, ref), cwd)
     if proc.returncode == 0:
         return ""
     conflicted = git("diff", "--name-only", "--diff-filter=U", cwd=cwd, check=False)
@@ -110,7 +107,7 @@ def worktree_paths(cwd=None):
 
 def worktree_add(path, branch: str, start: str, cwd=None) -> None:
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    if branch_exists(branch, cwd):
+    if ref_exists(f"refs/heads/{branch}", cwd):
         git("worktree", "add", str(path), branch, cwd=cwd)
     else:
         git("worktree", "add", "-b", branch, str(path), start, cwd=cwd)
@@ -130,8 +127,7 @@ def changed_files(base: str, head: str, cwd=None) -> list[str]:
 
 
 def range_map(base: str, head: str, cwd) -> str:
-    """What a reviewer gets instead of the hunks: the range, where to diff it, the log and
-    the file map. It reads the diff per file itself, at the size it chooses."""
+    """Instead of the hunks: a reviewer reads the diff itself, at the size it chooses."""
     return (
         f"## Commit range {base}..{head} in {cwd}\n"
         f"Run `git diff {base}..{head}` there, per file as you need it.\n\n"

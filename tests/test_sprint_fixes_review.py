@@ -67,7 +67,7 @@ def test_sprint_land_discloses_commits_after_last_recorded_round(tmp_path, monke
     gh = fake_gh(tmp_path, monkeypatch)
     assert xp.main(["sprint", "land", "1"]) == 0
     lines = [line for line in gh.read_text().splitlines() if line.startswith("unreviewed:")]
-    assert lines == [f"unreviewed: {seen[:10]}..{tip[:10]}"]
+    assert lines == [f"unreviewed: {seen[:10]}..{tip[:10]} ^{base[:10]}"]
 
 
 @pytest.mark.parametrize(
@@ -132,3 +132,133 @@ def test_fixes_review_counts_an_angle_reviewers_commit(repo, monkeypatch):
     monkeypatch.setattr(launch, "run_agent", run_agent)
     assert xp.main(["sprint", "review", "1"]) == 0
     assert out.exists()
+
+
+@pytest.mark.parametrize("repair", [False, True])
+def test_reviewed_sprint_disclosure_survives_red_and_further_trunk_merges(
+    tmp_path, monkeypatch, repair
+):
+    root, data = make_project(tmp_path, monkeypatch, config="trunk: main\nversioning: off\n")
+    (data / "plan.md").write_text("## Sprint 1 — s\n")
+    git(root, "switch", "-qc", "sprint-1")
+    allow = tmp_path / "allow"
+    hook = root / ".githooks/sprint"
+    hook.parent.mkdir()
+    hook.write_text(f"#!/bin/sh\ntest -f {allow}\n")
+    hook.chmod(0o755)
+    seen = commit(root, {"own": "work"}, "reviewed sprint")
+    folder = data / "sprints/1"
+    folder.mkdir(parents=True)
+    (folder / "review-1.fixes.md").write_text(f"ok\nreviewed: {seen}\n")
+    gh = fake_gh(tmp_path, monkeypatch)
+    for attempt in range(3):
+        git(root, "switch", "-q", "main")
+        commit(root, {f"peer-{attempt}": "work"}, f"peer {attempt}")
+        git(root, "push", "-q", "origin", "main")
+        git(root, "switch", "-q", "sprint-1")
+        if attempt == 0:
+            with pytest.raises(SystemExit):
+                xp.main(["sprint", "land", "1"])
+            assert not gh.exists()
+            allow.touch()
+        else:
+            tip = git(root, "rev-parse", "HEAD")
+            if repair:
+                tip = commit(root, {"fix": str(attempt)}, "lead repair")
+            base = git(root, "merge-base", "HEAD", "main")
+            assert xp.main(["sprint", "land", "1"]) == 0
+            lines = [line for line in gh.read_text().splitlines() if line.startswith("unreviewed:")]
+            expected = [f"unreviewed: {seen[:10]}..{tip[:10]} ^{base[:10]}"] if repair else []
+            assert lines[-1:] == expected
+            if repair:
+                subjects = git(root, "log", "--format=%s", *lines[-1].split()[1:])
+                assert "lead repair" in subjects and "peer" not in subjects
+            gh.unlink()
+
+
+@pytest.mark.parametrize("refusal", ["none", "server", "lease"])
+def test_post_merge_deletes_only_contained_slate_branches_without_pre_push(
+    tmp_path, monkeypatch, fake_retro, capsys, refusal
+):
+    from test_sprint import merge_on_trunk
+    from xpcore import config
+
+    root, data = make_project(tmp_path, monkeypatch)
+    (data / "plan.md").write_text(
+        "## Sprint 1 — s\n"
+        "#### story-001 — done   [done]\n"
+        "#### story-002 — retired   [retired]\n"
+        "#### story-003 — planned   [planned]\n"
+        "#### story-004 — stranger   [done]\n"
+        "## Sprint 2 — other\n#### story-005 — other   [done]\n"
+    )
+    git(root, "switch", "-qc", "sprint-1")
+    (data / "sprint_branch").write_text("sprint-1\n")
+    hook = root / ".githooks/sprint"
+    hook.parent.mkdir()
+    hook.write_text("#!/bin/sh\nexit 0\n")
+    hook.chmod(0o755)
+    tip = commit(
+        root, {"package.json": '{"version":"1.2.0"}', "CHANGELOG.md": "## 1.2.0\n"}, "work"
+    )
+    candidates = ["story-001-done", "story-002-retired", "story-003-planned"]
+    for branch in [*candidates, "story-001-done-other", "story-005-other"]:
+        git(root, "branch", branch)
+        git(root, "push", "-q", "origin", branch)
+    for branch in ["story-001-unmerged", "story-004-stranger"]:
+        git(root, "switch", "-qc", branch, "main")
+        commit(root, {branch: "keep"}, "uncontained")
+        git(root, "push", "-q", "origin", branch)
+    git(root, "switch", "-q", "sprint-1")
+    fake_gh(tmp_path, monkeypatch)
+    assert xp.main(["sprint", "land", "1"]) == 0
+    merge_on_trunk(root)
+    origin = tmp_path / "origin.git"
+    if refusal == "lease":
+        extra = git(
+            root,
+            "--git-dir",
+            str(origin),
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@e",
+            "commit-tree",
+            f"{tip}^{{tree}}",
+            "-p",
+            tip,
+            "-m",
+            "another clone advanced",
+        )
+        git(root, "--git-dir", str(origin), "update-ref", "refs/heads/story-002-retired", extra)
+    before = git(root, "ls-remote", "--heads", "origin").splitlines()
+    marker = tmp_path / "pre-push-ran"
+    pre_push = root / ".git/hooks/pre-push"
+    pre_push.write_text(f"#!/bin/sh\ntouch {marker}\nexit 1\n")
+    pre_push.chmod(0o755)
+    received = tmp_path / "received"
+    receive = origin / "hooks/pre-receive"
+    receive.write_text(f"#!/bin/sh\ncat >> {received}\nexit {int(refusal == 'server')}\n")
+    receive.chmod(0o755)
+    assert xp.main(["sprint", "post-merge", "1"]) == 0
+    after = git(root, "ls-remote", "--heads", "origin").splitlines()
+    deleted = (
+        []
+        if refusal == "server"
+        else [c for c in candidates if refusal != "lease" or c != "story-002-retired"]
+    )
+    assert after == [
+        line for line in before if line.split()[1].removeprefix("refs/heads/") not in deleted
+    ]
+    rows = [line.split() for line in received.read_text().splitlines()]
+    assert {row[2] for row in rows} == {
+        f"refs/heads/{c}" for c in (candidates if refusal != "lease" else deleted)
+    }
+    assert all(row[1] == "0" * 40 for row in rows)
+    assert not marker.exists()
+    assert (data / "sprints/1/release.json").is_file()
+    assert git(root, "tag", "--list", "v1.2.0") == "v1.2.0"
+    assert not config.sprint_branch() and not git(root, "branch", "--list", "sprint-1")
+    output = capsys.readouterr().out
+    if refusal in ("server", "lease"):
+        assert "warning:" in output and "release already happened" in output

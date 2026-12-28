@@ -4,6 +4,41 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.28.0
+
+- Land tests a commit every machine can fetch. Story, free and sprint land merge a
+  moved target into the branch as a real commit, push it, then run Acceptance or the
+  `sprint` hook on that pushed commit. Before, they tested a detached trial merge that
+  was never pushed. A test runner that shares work between machines can now share these
+  runs; the project's own commands must ask it to.
+- Order at land: merge, `worktree_setup` (story and free), push, proof, then the local
+  merge or the PR. A conflict refuses and restores the branch. A refusing pre-push hook
+  stops land before the proof. When origin already holds the commit, nothing is pushed
+  and the hook does not run again.
+- After a red proof the branch keeps the merge and stays pushed. Fix, commit and land
+  again. The merge alone is never listed as `unreviewed`, and the line now ends in
+  `^<base>`, so running `git log` on it leaves out the commits the merge brought in.
+- Executors and fixers push their branch before each Acceptance run, and never rewrite a
+  commit origin already holds.
+- Story branches now appear on origin. Sprint post-merge deletes the sprint's merged
+  ones in one push that skips the pre-push hook, since it publishes nothing.
+- `xp.py story review` on a landed free patch no longer includes trunk commits the local
+  trunk lacks.
+- With no remote named origin, nothing is pushed and land works on local branches.
+- Codex roles under `codex_sandbox: workspace-write` can commit in a story worktree again:
+  Codex write-protects a worktree's own git directory unless it is granted by name.
+
+Release steps:
+
+- If your `sprint` hook installs dependencies, install them in the pre-push hook too:
+  sprint land now pushes first, so pre-push runs before the `sprint` hook.
+- Pre-push now runs on story branches and before agents' Acceptance runs. If it holds
+  slow tests, consider moving them to the `sprint` hook or a merge step.
+- If CI runs on pushes to every branch, it now runs on story branches; limit it to the
+  branches you mean.
+- If a `sprint` hook comment says it runs mid-merge or on a trial-merged tree, correct
+  it: it runs on the clean, pushed branch with trunk merged in.
+
 ## v1.27.1
 
 - Executors and fixers remove worktrees they create before handback. Land warns

@@ -11,7 +11,7 @@ from test_retro import released, result
 from test_retro_filing import state
 from test_sprint import merge_on_trunk
 from test_story import FAKE
-from xpcore import gitx, hooks, retro, shared
+from xpcore import hooks, retro, shared
 
 pytest_plugins = ["test_retro_filing", "test_sprint"]
 
@@ -180,20 +180,22 @@ def test_fixed_hook_red_evidence(repo, tmp_path, monkeypatch, fake_retro):
         },
         "failing hook",
     )
-    branch = git(root, "rev-parse", "HEAD")
     with pytest.raises(SystemExit):
         xp.main(["sprint", "land", "1"])
+    red = git(root, "rev-parse", "HEAD")
     with pytest.raises(SystemExit):
         xp.main(["sprint", "land", "1"])
+    git(root, "switch", "-q", "main")
+    commit(root, {"peer": "work"}, "peer subject excluded")
+    git(root, "push", "-q", "origin", "main")
+    git(root, "switch", "-q", "sprint-1")
+    git(root, "merge", "-q", "--no-ff", "main", "-m", "integrated real trunk")
     fix = commit(root, {"fixed": "yes"}, "repair unique failing test")
     assert xp.main(["sprint", "land", "1"]) == 0
     log = (data / "logs/sprint-1-sprint-hook.log").read_text()
     heads = [line.split(": ")[1] for line in log.splitlines() if line.startswith("xp-hook-head:")]
-    assert len(heads) == 3
-    for head, parent in zip(heads, (branch, branch, fix), strict=True):
-        assert gitx.is_probe(head, cwd=root)
-        assert git(root, "rev-parse", head + "^1") == parent
-        assert len(git(root, "show", "-s", "--format=%P", head).split()) == 2
+    assert heads == [red, red, fix]
+    assert git(root, "ls-remote", "origin", "sprint-1").split()[0] == fix
     merge_on_trunk(root)
     assert xp.main(["sprint", "post-merge", "1"]) == 0
     assert xp.main(["retro", "1"]) == 0
@@ -209,11 +211,11 @@ def test_fixed_hook_red_evidence(repo, tmp_path, monkeypatch, fake_retro):
     assert "EARLY_SENTINEL" not in prompt and "GREEN_ONLY" not in prompt
     assert f"{git(root, 'rev-parse', '--short', fix)} repair unique failing test" in prompt
     assert "\nno commit between " not in prompt
-    assert not any(line.endswith(f" {gitx.PROBE}") for line in prompt.splitlines())
+    evidence = prompt.split("sprint-1-sprint-hook.log:")[1]
+    assert "integrated real trunk" in evidence and "peer subject excluded" not in evidence
 
 
-# "merged" is the refusal's own advice: merge the target in, then land again.
-@pytest.mark.parametrize("target", ["unchanged", "advanced", "merged"])
+@pytest.mark.parametrize("target", ["unchanged", "advanced"])
 def test_hook_retry_without_project_commit(repo, tmp_path, monkeypatch, fake_retro, target):
     root, data, _ = repo
     fake_gh(tmp_path, monkeypatch)
@@ -233,8 +235,6 @@ def test_hook_retry_without_project_commit(repo, tmp_path, monkeypatch, fake_ret
         commit(root, {"trunk-only": "advance"}, "trunk-only change")
         git(root, "push", "-q", "origin", "main")
         git(root, "switch", "-q", "sprint-1")
-        if target == "merged":
-            git(root, "merge", "-q", "--no-edit", "main")
         for key in ("GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE"):
             monkeypatch.setenv(key, "2026-12-02T00:00:00+0000")
     assert xp.main(["sprint", "land", "1"]) == 0
@@ -245,8 +245,11 @@ def test_hook_retry_without_project_commit(repo, tmp_path, monkeypatch, fake_ret
     assert xp.main(["sprint", "post-merge", "1"]) == 0
     assert xp.main(["retro", "1"]) == 0
     prompt = (fake_retro / "retro-prompt").read_text()
-    assert "\nno commit between " in prompt
-    assert "trunk-only change" not in prompt
+    evidence = prompt.split("sprint-1-sprint-hook.log:")[1]
+    assert ("\nno commit between " in evidence) == (target == "unchanged")
+    if target != "unchanged":
+        assert "Merge" in evidence
+    assert "trunk-only change" not in evidence
 
 
 @pytest.mark.parametrize(

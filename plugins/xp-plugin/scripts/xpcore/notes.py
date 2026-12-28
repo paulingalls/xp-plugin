@@ -146,7 +146,7 @@ def cmd_stamp(args):
         refuse(f"release stamp runs on trunk; git switch {main}, then run again")
     if gitx.is_dirty(root):
         refuse("dirty tree; commit or discard changes before release stamp")
-    if "origin" not in gitx.git("remote", cwd=root).split():
+    if not gitx.has_origin(root):
         refuse("release stamp needs origin; add the trunk remote first")
     base = gitx.head(root)
     remote, tags = remote_state(root, main)

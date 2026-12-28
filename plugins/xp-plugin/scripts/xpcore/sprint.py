@@ -4,7 +4,7 @@ import shlex
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from xpcore import bundle, cards, gitx, hooks, launch, release, shared
+from xpcore import bundle, cards, gitx, hooks, land, launch, release, shared
 from xpcore.config import (
     clear_sprint_branch,
     data_root,
@@ -18,8 +18,7 @@ from xpcore.config import (
     sprint_branch_name,
     trunk,
 )
-from xpcore.land import detached, fetched_trunk, pull_request, release_commit, unreviewed_range
-from xpcore.story import QUESTION, QUESTION_ANSWER, last_reviewed, stamp
+from xpcore.story import QUESTION, QUESTION_ANSWER, branch_name, last_reviewed, stamp
 
 REVIEW = re.compile(r"review-(\d+)\.([\w-]+)\.md")
 
@@ -152,7 +151,8 @@ def cmd_sprint_review(args) -> int:
     angles = sorted((plugin_root() / "angles").glob("*.md"))
     if not angles:
         refuse(f"no angle files in {plugin_root() / 'angles'}; reinstall the plugin")
-    base = gitx.fork_point("HEAD", fetched_trunk(main, root), root)
+    land.fetched_trunk(main, root)
+    base = gitx.own_fork(main, root)
     if not gitx.changed_files(base, "HEAD", root):
         refuse(f"{branch} has no changes since {base}; land stories on it first")
     folder = sprint_dir(args.id)
@@ -258,23 +258,6 @@ def green_hook(root: Path, log_id: str) -> None:
         refuse(f"the sprint hook exited {rc}; read {hooks.log_path(log_id)}, fix, run again")
 
 
-def trial_hook(root: Path, main: str, log_id: str, tested_by: str | None) -> str:
-    sha = gitx.git("rev-parse", main, cwd=root)
-    try:
-        if conflict := gitx.trial_merge(root, sha):
-            refuse(f"{main} does not merge cleanly:\n{conflict}\nmerge {main} in, resolve, land")
-        tree = gitx.git("write-tree", cwd=root)
-    finally:
-        gitx.abort_merge(root)
-    if tested_by is not None:
-        print(f"warning: skipped sprint hook `{shlex.join(hooks.sprint_hook(root))}`: {tested_by}")
-    else:
-        probe = gitx.probe_commit(tree, gitx.head(root), sha, cwd=root)
-        with detached(root, probe):
-            green_hook(root, log_id)
-    return tree
-
-
 def no_open_cards(sprint_id) -> None:
     slate = cards.read_cards(cards.sprint_slate(sprint_id))
     if open_cards := [c.id for c in slate if c.status == "in-progress"]:
@@ -285,7 +268,7 @@ def cmd_sprint_land(args) -> int:
     branch, root, main = sprint_branch_name(args.id), repo_root(), trunk()
     on_branch(branch, root)
     no_open_cards(args.id)
-    into = main if args.dry_run else fetched_trunk(main, root)  # before the wall reads tags
+    into = main if args.dry_run else land.fetched_trunk(main, root)  # before the wall reads tags
     from xpcore.notes import land_version
 
     base = gitx.fork_point(branch, into, root)
@@ -295,12 +278,9 @@ def cmd_sprint_land(args) -> int:
         proof = "run the sprint hook"
         if args.tested_by is not None:
             proof = f"skip sprint hook `{command}`; Not hook-verified at land: {args.tested_by}"
-        print(f"would trial-merge {main}, {proof}, push {branch}, open a PR")
+        land.publish(root, branch, into, dry_run=True)
+        print(f"{proof}, open a PR")
         return 0
-    tree = trial_hook(root, into, hooks.slot_id("suite", args.id), args.tested_by)
-    land_json = sprint_dir(args.id) / "land.json"
-    land_json.parent.mkdir(parents=True, exist_ok=True)
-    land_json.write_text(json.dumps({"tested_tree": tree, "version": version}) + "\n")
     name = f"Release v{version}" if version else f"Sprint {args.id}"
     after = f"{name} is ready; after it merges, switch to any other branch and run"
     reviews = review_files(sprint_dir(args.id))
@@ -308,20 +288,44 @@ def cmd_sprint_land(args) -> int:
     # Only files the review writes are evidence: a lead's own review-<n>.*.md may quote a stamp.
     wrote = {a.stem for a in (plugin_root() / "angles").glob("*.md")} | {"fixes"}
     seen = last_reviewed(p for _, p in reviews if REVIEW.fullmatch(p.name)[2] in wrote)
-    if line := unreviewed_range(branch, base, seen, root):
+    if line := land.unreviewed_range(branch, base, seen, root):
         body += f"\n{line}\n"
     if args.tested_by is not None:
         body += f"\nNot hook-verified at land: {args.tested_by}\n"
     after += f" `xp.py sprint post-merge {args.id}`"
-    pull_request(branch, main, root, after, title=f"Sprint {args.id}", body=body)
+    land.publish(root, branch, into)
+    if args.tested_by is not None:
+        print(f"warning: skipped sprint hook `{command}`: {args.tested_by}")
+    else:
+        green_hook(root, hooks.slot_id("suite", args.id))
+    land_json = sprint_dir(args.id) / "land.json"
+    land_json.parent.mkdir(parents=True, exist_ok=True)
+    tree = gitx.git("rev-parse", "HEAD^{tree}", cwd=root)
+    land_json.write_text(json.dumps({"tested_tree": tree, "version": version}) + "\n")
+    land.pull_request(branch, main, root, after, title=f"Sprint {args.id}", body=body)
     return 0
+
+
+def delete_slate_branches(slate, branch, root):
+    if not slate:
+        return
+    refs = [f"refs/remotes/origin/{branch_name(c)}" for c in slate]
+    try:
+        names = gitx.git(
+            "for-each-ref", f"--merged={branch}", "--format=:%(refname:lstrip=3)", *refs, cwd=root
+        ).splitlines()
+        if names:
+            # Publishes no commits; otherwise lefthook runs the whole pre-push suite.
+            gitx.git("push", "--no-verify", "--force-with-lease", "origin", *names, cwd=root)
+    except gitx.GitError as exc:
+        print(f"warning: release already happened; could not delete slate branches: {exc}")
 
 
 def cmd_sprint_post_merge(args) -> int:
     branch, root, main = sprint_branch_name(args.id), repo_root(), trunk()
     if gitx.current_branch(root) == branch:
         refuse(f"{root} has {branch} checked out; switch to any other branch, run again")
-    sha = release_commit(branch, root, main)
+    sha = land.release_commit(branch, root, main)
     from xpcore.notes import post_merge_mode
 
     mode = post_merge_mode(root, sha)
@@ -364,7 +368,7 @@ def cmd_sprint_post_merge(args) -> int:
         print(f"{tagged} already marks merge {sha[:10]}; finishing its release")
     elif changed and args.tested_by is None:
         print(f"{main}'s tree differs from what land recorded; running the sprint hook")
-        with detached(root, sha):
+        with land.detached(root, sha):
             green_hook(root, hooks.slot_id("suite", args.id))
     elif args.tested_by is None:
         print("the merged tree is the one land recorded; the sprint hook does not rerun")
@@ -374,11 +378,12 @@ def cmd_sprint_post_merge(args) -> int:
         release.tag(version, sha)
     if not (sprint_dir(args.id) / "release.json").is_file():
         release.write_release_record(args.id, version, sha, args.tested_by)
+    slate = cards.read_cards(cards.sprint_slate(args.id))
+    delete_slate_branches(slate, branch, root)
     gitx.git("branch", "-D", branch, cwd=root)
     clear_sprint_branch()
     from xpcore import retro
 
-    slate = cards.read_cards(cards.sprint_slate(args.id))
     shared.complete_issues(
         [card for card in slate if card.status == "done"],
         sha,

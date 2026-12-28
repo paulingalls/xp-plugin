@@ -19,6 +19,11 @@ def slug(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:40].strip("-")
 
 
+def branch_name(card: cards.Card) -> str:
+    s = slug(card.title)
+    return card.id if card.id.endswith(s) else f"{card.id}-{s}"
+
+
 def story_dir(card_id: str) -> Path:
     return config.data_root() / "stories" / card_id
 
@@ -65,7 +70,7 @@ def reviewed(sdir: Path, wt: Path) -> bool:
 def committed(wt: Path, base: str) -> bool:
     if not wt.is_dir():
         return False
-    return bool(gitx.log_range(gitx.fork_point("HEAD", base, cwd=wt), "HEAD", cwd=wt))
+    return bool(gitx.log_range(gitx.own_fork(base, wt), "HEAD", cwd=wt))
 
 
 def card_changes(card: cards.Card) -> str:
@@ -111,7 +116,6 @@ def base_for(card_id: str) -> str:
 
 
 def commands(card_id: str) -> tuple[str, str]:
-    """(re-run command, land command) as the lead types them."""
     if card_id.startswith("free-"):
         name = card_id.removeprefix("free-")
         return f"xp.py free {name}", f"xp.py free land {name}"
@@ -199,7 +203,7 @@ def execute_stage(card: cards.Card, sdir: Path, wt: Path, base: str) -> None:
 def review_round(card: cards.Card, sdir: Path, wt: Path, base: str) -> Path:
     number = max((n for n, _ in reviews(sdir)), default=0) + 1
     review, log_id = sdir / f"review-{number}.md", f"{card.id}-reviewer-{number}"
-    fork, head = gitx.fork_point("HEAD", base, cwd=wt), gitx.head(wt)
+    fork, head = gitx.own_fork(base, wt), gitx.head(wt)
     extra = (
         f"{gitx.range_map(fork, head, wt)}"
         f"\n\n## Handback\n{_read(sdir / 'handback.md') or '(none)'}"
@@ -281,9 +285,8 @@ def walk(card: cards.Card, base: str, dry: bool) -> int:
                 )
             return 3
         if stage == "worktree":
-            s = slug(card.title)
-            branch = card.id if card.id.endswith(s) else f"{card.id}-{s}"
-            existed = gitx.branch_exists(branch, root)
+            branch = branch_name(card)
+            existed = gitx.ref_exists(f"refs/heads/{branch}", root)
             # An existing worktree (a killed setup, or one made before setup was set) may
             # hold uncommitted work: a red setup removes only what this attempt made.
             made = not wt.is_dir()
@@ -353,7 +356,7 @@ def cmd_story_review(args) -> int:
         config.refuse(f"{card.id} has no story in flight; run {commands(card.id)[0]} first")
     base = base_for(card.id)
     if args.dry_run:
-        fork = gitx.fork_point("HEAD", base, cwd=wt)
+        fork = gitx.own_fork(base, wt)
         print(f"{card.id}: would run the reviewer over {fork}..{gitx.head(wt)} in {wt}")
         return 0
     review = review_round(card, story_dir(card.id), wt, base)

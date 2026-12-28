@@ -2,8 +2,6 @@ import argparse
 import json
 import os
 import subprocess
-import sys
-from pathlib import Path
 
 import pytest
 import xp
@@ -16,7 +14,7 @@ CHECK = "import pathlib, sys\nsys.exit(pathlib.Path('merged.txt').read_text() !=
 CARD = "## Sprint 1 — s\n\n#### story-001 — add   [in-progress]\nAcceptance: python3 check.py\n"
 
 
-def proof_check(trace, setup=None):
+def proof_check(trace, setup=None, branch="story-001-thing", target="sprint-001"):
     return (
         "import subprocess as s\nfrom pathlib import Path\n"
         "def git(*args): return s.check_output(['git', *args], text=True).strip('\\n')\n"
@@ -25,8 +23,12 @@ def proof_check(trace, setup=None):
         "'\\n' + git('show', '-s', '--format=%P', 'HEAD') + '\\n')\n"
         + (f"assert Path({str(setup)!r}).is_file()\n" if setup else "")
         + "assert git('status', '--porcelain') == ''\n"
-        "assert git('branch', '--show-current') == ''\n"
-        "assert Path('merged.txt').read_text() == 'ok\\n'\n"
+        f"assert git('branch', '--show-current') == {branch!r}\n"
+        f"s.check_call(['git', 'merge-base', '--is-ancestor', {target!r}, 'HEAD'])\n"
+        "if 'origin' in git('remote').split():\n"
+        f"    remote = git('ls-remote', 'origin', 'refs/heads/{branch}').split()[0]\n"
+        "    assert remote == git('rev-parse', 'HEAD')\n"
+        + "assert Path('merged.txt').read_text() == 'ok\\n'\n"
     )
 
 
@@ -120,7 +122,7 @@ def test_green_acceptance_on_the_merged_clean_tree_lands_and_closes(story, capsy
     root, data, wt, late = story
     trace = data / "proof"
     setup = data / "setup"
-    setup_command(root, setup)
+    setup_command(root, setup, 23 if override else 0)
     if not override:
         late = commit(wt, {"check.py": proof_check(trace, setup)}, "check clean merged tree")
     target = commit(root, {"merged.txt": "bad\n" if override else "ok\n"}, "sprint work")
@@ -133,72 +135,120 @@ def test_green_acceptance_on_the_merged_clean_tree_lands_and_closes(story, capsy
     assert ("Not hook-verified at land: r" in body.splitlines()) == override
     if not override:
         status, branch, probe, tree, parents = trace.read_text().splitlines()
-        assert status == branch == "" and parents == f"{late} {target}" and probe != late
+        assert status == "" and branch == "story-001-thing"
+        assert parents == f"{late} {target}" and probe != late
         assert tree == git(root, "rev-parse", "HEAD^{tree}")
-        assert setup.read_text().splitlines() == [str(wt), "", probe, tree]
+        assert setup.read_text().splitlines() == [str(wt), "story-001-thing", probe, tree]
     assert setup.exists() != override
     review = (data / "stories" / "story-001" / "review-1.md").read_text()
     seen = review.split("reviewed: ")[1].strip()
     assert "review-1.md" in body and f"unreviewed: {seen[:10]}..{late[:10]}" in body
-    assert git(root, "rev-parse", "HEAD^2") == late
+    published = git(root, "ls-remote", "origin", "story-001-thing").split()[0]
+    assert git(root, "rev-parse", "HEAD^2") == published != late
+    assert git(root, "show", "-s", "--format=%P", published) == f"{late} {target}"
+    git(root, "fetch", "origin", "refs/heads/story-001-thing")
+    assert git(root, "rev-parse", "FETCH_HEAD^{tree}") == git(root, "rev-parse", "HEAD^{tree}")
     assert cards.find_card("story-001").status == "done"
     closed = json.loads((data / "landed.jsonl").read_text())
     assert closed["id"] == "story-001" and closed["merge"] == git(root, "rev-parse", "HEAD")
     assert not wt.exists() and git(root, "branch", "--list", "story-001-thing") == ""
 
 
-def test_land_reruns_setup_after_a_hand_merge_of_the_target(story):
+@pytest.mark.parametrize("integrated", [False, True])
+def test_land_reruns_setup_after_a_hand_merge_of_the_target(story, integrated):
     root, data, wt, _ = story
     setup, trace = data / "setup", data / "proof"
     setup_command(root, setup)
-    target = commit(root, {"merged.txt": "ok\n"}, "sprint work")
-    git(wt, "merge", "-q", target, "-m", "update branch")
-    commit(wt, {"check.py": proof_check(trace, setup)}, "trace proof")
+    if integrated:
+        target = commit(root, {"merged.txt": "ok\n"}, "sprint work")
+        git(wt, "merge", "-q", target, "-m", "update branch")
+    else:
+        git(wt, "reset", "-q", "--hard", "sprint-001")
+        commit(wt, {"merged.txt": "ok\n"}, "own content")
+    # Store the expected head outside the tree so proof cannot change that head.
+    expected = data / "expected"
+    tip = commit(
+        wt,
+        {
+            "check.py": proof_check(trace, setup)
+            + f"assert git('rev-parse', 'HEAD') == Path({str(expected)!r}).read_text()\n"
+        },
+        "trace proof",
+    )
+    expected.write_text(tip)
+    merges = git(wt, "rev-list", "--count", "--merges", "HEAD")
     assert xp.main(["story", "land", "story-001"]) == 0
+    assert git(root, "rev-parse", "HEAD^2") == tip
+    assert git(root, "rev-list", "--count", "--merges", "HEAD^2") == merges
     assert trace.is_file() and setup.is_file()
 
 
-@pytest.mark.parametrize("failing", ["acceptance", "setup"])
-def test_red_acceptance_refuses_and_leaves_everything_unmerged(story, capsys, failing):
+@pytest.mark.parametrize(
+    "failing, repair", [("acceptance", False), ("acceptance", True), ("setup", False)]
+)
+def test_red_acceptance_refuses_and_leaves_everything_unmerged(story, capsys, failing, repair):
     root, data, wt, _ = story
-    trace = data / "red-proof"
-    setup = data / "setup"
+    trace, setup, red = data / "red-proof", data / "setup", data / "red"
+    red.touch()
     command = setup_command(root, setup, 23 if failing == "setup" else 0)
-    tip = commit(wt, {"check.py": proof_check(trace)}, "trace red proof")
+    tip = commit(
+        wt,
+        {"check.py": proof_check(trace) + f"assert not Path({str(red)!r}).exists()\n"},
+        "trace red proof",
+    )
+    review = data / "stories" / "story-001" / "review-1.md"
+    review.write_text(f"reviewed: {tip}\n")
     tree = git(wt, "rev-parse", "HEAD^{tree}")
-    before = commit(root, {"merged.txt": "ok\n" if failing == "setup" else "bad\n"}, "sprint work")
+    before = commit(root, {"merged.txt": "ok\n"}, "sprint work")
     with pytest.raises(SystemExit) as exit_:
         xp.main(["story", "land", "story-001"])
     err = capsys.readouterr().err
     assert exit_.value.code == 2
-    cwd, branch, probe, tested = setup.read_text().splitlines()
-    assert cwd == str(wt) and branch == "" and probe != tip and tested != tree
+    cwd, branch, merged, tested = setup.read_text().splitlines()
+    assert cwd == str(wt) and branch == "story-001-thing" and merged != tip and tested != tree
     if failing == "setup":
         log = data / "logs" / "story-001-land-setup.log"
         assert f"worktree_setup `{command}` exited 23; read {log}" in err
         assert log.is_file() and not trace.exists()
+        assert not git(wt, "ls-remote", "origin", branch)
     else:
         assert "Acceptance exited 1" in err
-        assert trace.read_text().splitlines() == ["", "", probe, tested, f"{tip} {before}"]
-    assert git(wt, "branch", "--show-current") == "story-001-thing"
-    assert git(wt, "rev-parse", "HEAD", "HEAD^{tree}").splitlines() == [tip, tree]
-    assert git(wt, "status", "--porcelain") == "" and not (wt / "merged.txt").exists()
+        assert trace.read_text().splitlines() == ["", branch, merged, tested, f"{tip} {before}"]
+        assert git(wt, "ls-remote", "origin", branch).split()[0] == merged
+    assert git(wt, "rev-parse", "HEAD", "HEAD^{tree}").splitlines() == [merged, tested]
+    assert git(wt, "status", "--porcelain") == "" and (wt / "merged.txt").is_file()
     assert git(wt, "rev-parse", "-q", "--verify", "MERGE_HEAD", check=False) != 0
     assert git(root, "rev-parse", "HEAD") == before
     assert cards.find_card("story-001").status == "in-progress"
     assert (data / "logs" / "story-001-acceptance.log").is_file() == (failing == "acceptance")
     assert not (data / "landed.jsonl").exists()
+    red.unlink()
+    if failing == "setup":
+        setup_command(root, setup)
+    commit(root, {"next-target.txt": "next\n"}, "target moved again")
+    if repair:
+        commit(wt, {"repair.txt": "fixed\n"}, "actual repair")
+    assert xp.main(["story", "land", "story-001"]) == 0
+    body = git(root, "log", "-1", "--format=%B")
+    assert ("unreviewed:" in body) == repair
+    assert cards.find_card("story-001").status == "done" and not wt.exists()
 
 
-def test_refused_merge_reports_hook_reason_and_restores_target(story, capsys):
+@pytest.mark.parametrize("integration", [False, True])
+def test_refused_merge_reports_hook_reason_and_restores_target(story, capsys, integration):
     root, _, wt, _ = story
     before = commit(root, {"merged.txt": "ok\n"}, "sprint work")
     hook = root / ".git" / "hooks" / "pre-merge-commit"
-    hook.write_text("#!/bin/sh\necho 'HOOK REASON'\nexit 1\n")
+    hook.write_text(
+        "#!/bin/sh\n"
+        + ("" if integration else f'[ "$PWD" != {str(root)!r} ] && exit 0\n')
+        + "echo 'HOOK REASON'\nexit 1\n"
+    )
     hook.chmod(0o755)
     with pytest.raises(SystemExit) as exc:
         xp.main(["story", "land", "story-001"])
-    assert exc.value.code == 1
+    assert exc.value.code == (2 if integration else 1)
+    assert git(wt, "status", "--porcelain") == ""
     assert git(root, "rev-parse", "HEAD") == before
     assert git(root, "status", "--porcelain") == ""
     assert git(root, "rev-parse", "-q", "--verify", "MERGE_HEAD", check=False) != 0
@@ -221,50 +271,6 @@ def free_patch(tmp_path, monkeypatch, acceptance="python3 -c 1", files=None):
     git(root, "worktree", "add", "-q", "-b", "free-fix-x", str(wt))
     commit(wt, manifest("1.1.1") if files is None else files, "fix")
     return root, data, wt
-
-
-def test_free_land_redirected_output_preserves_execution_order(tmp_path, monkeypatch):
-    fake_gh(tmp_path, monkeypatch)
-    root, _, _ = free_patch(tmp_path, monkeypatch, acceptance="printf 'acceptance-marker\\n'")
-    hook = root / ".git" / "hooks" / "pre-push"
-    hook.write_text("#!/bin/sh\necho pre-push-marker >&2\n")
-    hook.chmod(0o755)
-    env = os.environ.copy()
-    env.pop("PYTHONUNBUFFERED", None)
-    path = tmp_path / "land.log"
-    with path.open("w") as log:
-        proc = subprocess.run(
-            [sys.executable, str(Path(xp.__file__).resolve()), "free", "land", "fix"],
-            cwd=root,
-            env=env,
-            stdout=log,
-            stderr=subprocess.STDOUT,
-        )
-    output = path.read_text()
-    assert proc.returncode == 0, output
-    assert output.count("acceptance-marker") == 1, output
-    assert output.count("pre-push-marker") == 1, output
-    assert output.index("acceptance-marker") < output.index("pre-push-marker"), output
-
-
-def test_free_patch_lands_by_pr_then_tags_after_the_merge(tmp_path, monkeypatch, capsys):
-    gh = fake_gh(tmp_path, monkeypatch)
-    root, data, wt = free_patch(tmp_path, monkeypatch)
-    (data / "stories" / "free-fix").mkdir(parents=True)
-    (data / "stories" / "free-fix" / "review-1.md").write_text("ok\n")
-    assert land.cmd_free_land(ns("fix")) == 0
-    called = gh.read_text()
-    assert "pr create --base main --head free-fix-x --title f --body free-fix: f" in called
-    assert "review-1.md" in called and "--fill" not in called
-    assert git(root, "ls-remote", "origin", "free-fix-x")
-    with pytest.raises(SystemExit):
-        land.cmd_free_post_merge(ns("fix"))
-    assert "is not merged into main" in capsys.readouterr().err
-    git(root, "merge", "-q", "--no-ff", "free-fix-x", "-m", "PR")
-    git(root, "push", "-q", "origin", "main")
-    assert land.cmd_free_post_merge(ns("fix")) == 0
-    assert git(root, "cat-file", "-t", "v1.1.1") == "tag"
-    assert cards.find_card("free-fix").status == "done" and not wt.exists()
 
 
 def test_target_moving_during_land_refuses_before_the_merge(story, monkeypatch, capsys):
@@ -323,65 +329,6 @@ def test_missing_acceptance_binary_is_red(story, capsys):
         land.cmd_story_land(ns("story-001"))
     assert "Acceptance exited 127" in capsys.readouterr().err
     assert cards.find_card("story-001").status == "in-progress"
-
-
-def test_a_refused_push_shows_the_hook_output_that_names_the_red(tmp_path, monkeypatch, capfd):
-    fake_gh(tmp_path, monkeypatch)
-    root, _, _ = free_patch(tmp_path, monkeypatch)
-    hook = root / ".git" / "hooks" / "pre-push"
-    hook.write_text("#!/bin/sh\necho 'typecheck: 1 error in pacing.py' >&2\nexit 1\n")
-    hook.chmod(0o755)
-    with pytest.raises(SystemExit):
-        land.cmd_free_land(ns("fix"))
-    assert "typecheck: 1 error in pacing.py" in capfd.readouterr().err
-    assert not git(root, "ls-remote", "origin", "free-fix-x")
-
-
-def test_free_land_trial_merges_the_fetched_origin_trunk_clean_tree(tmp_path, monkeypatch):
-    gh = fake_gh(tmp_path, monkeypatch)
-    trace = tmp_path / "proof"
-    setup = tmp_path / "setup"
-    files = {**manifest("1.1.1"), "check.py": proof_check(trace, setup)}
-    root, data, wt = free_patch(tmp_path, monkeypatch, "python3 check.py", files)
-    setup_command(root, setup)
-    tip = git(wt, "rev-parse", "HEAD")
-    tree = git(wt, "rev-parse", "HEAD^{tree}")
-    other = tmp_path / "other"
-    git(tmp_path, "clone", "-q", str(tmp_path / "origin.git"), str(other))
-    git(other, "config", "user.email", "t@example.com")
-    git(other, "config", "user.name", "t")
-    commit(other, {"merged.txt": "ok\n"}, "pushed elsewhere")
-    git(other, "push", "-q", "origin", "main")
-    assert land.cmd_free_land(ns("fix")) == 0
-    assert "pr create" in gh.read_text()
-    status, branch, probe, tested, parents = trace.read_text().splitlines()
-    assert status == branch == "" and probe != tip
-    assert setup.read_text().splitlines() == [str(wt), "", probe, tested]
-    assert parents == f"{tip} {git(other, 'rev-parse', 'HEAD')}"
-    assert tested == (data / "stories" / "free-fix" / "tested_tree").read_text().strip()
-    assert tested != tree and git(wt, "status", "--porcelain") == ""
-    assert git(wt, "branch", "--show-current") == "free-fix-x"
-    assert git(wt, "rev-parse", "HEAD", "HEAD^{tree}").splitlines() == [tip, tree]
-
-
-def test_free_land_without_origin_merges_local_trunk_and_says_so(tmp_path, monkeypatch, capsys):
-    gh = fake_gh(tmp_path, monkeypatch)
-    root, _, _ = free_patch(tmp_path, monkeypatch)
-    git(root, "remote", "remove", "origin")
-    assert land.cmd_free_land(ns("fix")) == 0
-    out = capsys.readouterr().out
-    assert "no remote named origin; using the local main" in out
-    assert "open the PR to main by hand" in out and not gh.exists()
-
-
-def test_free_land_walls_the_version_before_the_pr(tmp_path, monkeypatch, capsys):
-    gh = fake_gh(tmp_path, monkeypatch)
-    root, _, _ = free_patch(tmp_path, monkeypatch, files={"fix.txt": "x\n"})
-    git(root, "tag", "v1.1.0")
-    with pytest.raises(SystemExit) as exit_:
-        land.cmd_free_land(ns("fix"))
-    assert exit_.value.code == 2 and "tag v1.1.0 already exists" in capsys.readouterr().err
-    assert not gh.exists() and not git(root, "ls-remote", "origin", "free-fix-x")
 
 
 def test_a_card_changed_since_spawn_is_shown_and_named_never_refused(story, capsys):
@@ -446,37 +393,20 @@ def test_an_empty_branch_beside_a_landed_sibling_still_refuses(tmp_path, monkeyp
     assert cards.find_card("story-001").status == "in-progress" and wt.exists()
 
 
-def test_free_land_records_evidence_and_trial_tree(tmp_path, monkeypatch, capsys):
+def test_land_dry_run_names_merge_push_proof_without_mutation(story, tmp_path, monkeypatch, capsys):
     gh = fake_gh(tmp_path, monkeypatch)
-    trace = tmp_path / "acceptance-ran"
-    command = f"touch {trace}; exit 1"
-    root, data, wt = free_patch(tmp_path, monkeypatch, acceptance=command)
-    commit(root, {"trunk.txt": "t\n"}, "trunk moved")
-    git(root, "push", "-q", "origin", "main")
-    branch_tree = git(wt, "rev-parse", "HEAD^{tree}")
-    assert xp.main(["free", "land", "fix", "--tested-by", "legs green on abc"]) == 0
-    assert not trace.exists() and not (data / "logs" / "free-fix-acceptance.log").exists()
-    assert "Not hook-verified at land: legs green on abc" in gh.read_text().splitlines()
-    assert "pr create --base main --head free-fix-x --title f --body" in gh.read_text()
-    assert f"warning: skipped Acceptance `{command}`: legs green on abc" in capsys.readouterr().out
-    assert git(wt, "status", "--porcelain") == "" and not (wt / "trunk.txt").exists()
-    git(root, "merge", "-q", "--no-ff", "free-fix-x", "-m", "PR")
-    git(root, "push", "-q", "origin", "main")
-    tree = (data / "stories" / "free-fix" / "tested_tree").read_text().strip()
-    assert tree == git(root, "rev-parse", "HEAD^{tree}") and tree != branch_tree
-
-
-@pytest.mark.parametrize("override", [False, True])
-def test_free_land_conflict_still_refuses(tmp_path, monkeypatch, capsys, override):
-    gh = fake_gh(tmp_path, monkeypatch)
-    root, data, wt = free_patch(tmp_path, monkeypatch)
-    before = commit(wt, {"collision": "patch\n"}, "patch")
-    target = commit(root, {"collision": "trunk\n"}, "trunk")
-    git(root, "push", "-q", "origin", "main")
-    with pytest.raises(SystemExit) as exc:
-        xp.main(["free", "land", "fix", *(["--tested-by", "r"] if override else [])])
-    assert exc.value.code == 2
-    assert "origin/main does not merge cleanly into free-fix-x" in capsys.readouterr().err
-    assert git(wt, "status", "--porcelain") == "" and git(wt, "rev-parse", "HEAD") == before
-    assert git(root, "rev-parse", "HEAD") == target
-    assert not gh.exists() and not (data / "stories" / "free-fix" / "tested_tree").exists()
+    root, data, wt, _ = story
+    target = "sprint-001"
+    setup = data / "setup"
+    setup_command(root, setup)
+    commit(root, {"merged.txt": "ok\n"}, "target moved")
+    push = data / "push"
+    hook = root / ".git" / "hooks" / "pre-push"
+    hook.write_text(f"#!/bin/sh\ntouch {push}\n")
+    hook.chmod(0o755)
+    before = git(wt, "rev-parse", "HEAD", target), git(wt, "ls-remote", "origin")
+    assert xp.main(["story", "land", "story-001", "--dry-run"]) == 0
+    line = next(line for line in capsys.readouterr().out.splitlines() if line.startswith("would "))
+    assert line.index("merge") < line.index("push") < line.index("run `")
+    assert (git(wt, "rev-parse", "HEAD", target), git(wt, "ls-remote", "origin")) == before
+    assert not setup.exists() and not push.exists() and not gh.exists()

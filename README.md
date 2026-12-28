@@ -26,8 +26,9 @@ is judgment, guided by five [values](plugins/xp-plugin/VALUES.md) rather than a 
   reviews, and the reverse. A reviewer that shares the author's priors agrees with it for
   the same reasons.
 - **Proof, not promises.** A card lands only when its Acceptance command passes on the
-  trial-merged tree, or the lead records why it skipped the run. A bug is filed with a
-  command that fails and resolved with one that passes.
+  integrated branch, published before proof when origin exists, or the lead records why
+  it skipped the run. A bug is filed with a command that fails and resolved with one
+  that passes.
 - **Built by itself.** This repository is developed under the plugin it ships. Its
   sprints, cross-family reviews and retros are the plugin's own; the
   [changelog](CHANGELOG.md) records each release they produced.
@@ -187,13 +188,13 @@ xp.py recover                   show milestone Measures, then digest, unfinished
 xp.py sprint plan <id>          fresh review of the slate
 xp.py sprint open <id>          on branch sprint-<id> (e.g. sprint-auth-cleanup), cut from trunk by you
 xp.py sprint review <id>        one reviewer per angle over the sprint, one fix pass
-xp.py sprint land <id> [--tested-by REASON]  version check, trial merge, sprint hook, PR
+xp.py sprint land <id> [--tested-by REASON]  version check, merge trunk, push, sprint hook, PR
 xp.py sprint post-merge <id> [--tested-by REASON]  release the fetched PR merge, then run the retro
 xp.py story <id>                plan, plan review, execute, review; only missing stages
 xp.py story review <id>         one more diff review
-xp.py story land <id> [--tested-by REASON]   trial merge, Acceptance on the merged tree, merge
+xp.py story land <id> [--tested-by REASON]   merge target, setup, push, Acceptance, close
 xp.py free <slug>               mint the card; run again to walk it as a story cut from trunk
-xp.py free land <slug> [--tested-by REASON]  PR against trunk
+xp.py free land <slug> [--tested-by REASON]  merge trunk, setup, push, Acceptance, PR
 xp.py free post-merge <slug> [--tested-by REASON]  release the fetched PR merge; close the patch
 xp.py retro <id>                retry a released sprint's retro
 xp.py card publish <id>         publish or update a shared card issue (opt-in)
@@ -206,8 +207,18 @@ xp.py note "..."                append a local note
 The three land commands accept `--tested-by "<reason>"` with nonblank evidence to
 skip Acceptance (story/free) or the sprint hook (sprint). Land warns with the skipped
 command and records `Not hook-verified at land: <reason>` in the story merge commit
-or free/sprint PR body. The trial merge and all other checks still run. Free and
-sprint land record the trial-merge tree. Post-merge reads the version from the selected
+or free/sprint PR body. Story/free still merge the target when its tip is missing
+and push the attached branch; evidence skips only setup and Acceptance. Setup runs
+on the integrated tree before push, then Acceptance runs on the published HEAD.
+Without origin, land skips push. A branch already at origin's SHA is not pushed
+again. Conflict refuses and restores the branch; setup or Acceptance failure keeps
+the integrated branch for repair, already published if Acceptance failed. Story
+close removes the local branch and worktree and keeps origin's branch. Free retains
+both for the PR. Review disclosure is captured before integration and ignores clean
+merges on retries, while retaining conflict-resolution work.
+Free and sprint record the integrated, published tree. Sprint merges fetched trunk
+and pushes before its hook; pre-push runs first and cannot rely on dependencies
+installed only by the sprint hook. Post-merge reads the version from the selected
 commit and tags that commit. If its tree differs, free post-merge reruns `worktree_setup`
 and Acceptance detached at that SHA in the patch worktree. Setup or Acceptance failure
 keeps the worktree and refuses tagging and close. Sprint post-merge reruns its hook at
@@ -217,7 +228,10 @@ Free and sprint post-merge also accept `--tested-by "<reason>"`: warn with the s
 command and record `tested_by` in `landed.jsonl` or `release.json`. Free skips setup too.
 With unchanged trees or this override, post-merge works from another branch, even dirty.
 Sprint post-merge runs `sprint-close` in the invoking checkout; switch away from the
-sprint branch before running it so it can delete that branch.
+sprint branch before running it so it can delete that branch. After recording the release,
+it deletes origin's contained slate branches in one deletion-only push with leases.
+Unmerged or concurrently advanced branches stay; a refused cleanup warns and the
+release completes.
 
 Sprint ids are slugs used verbatim in the slate, branch and data directory. Numeric ids
 are valid too: `078` and `78` name different sprints. Review reads the merge base with
@@ -254,7 +268,7 @@ recommended. Falsifiers are shell lines too, run once when a record is filed or 
 | `github_issues` | Optional `on` or `off`; unset means off. Enables card publishing/claiming and GitHub bug/debt filing and numeric resolution |
 | `versioning` | Required: `off`: the project owns versions and tags; `on`: every sprint and free patch is tagged; `notes`: branches carry change notes, stamped after merge |
 | `version_files` | With versioning on or notes: comma-separated JSON manifests whose version the tag must match, or `none` for no manifest |
-| `worktree_setup` | Optional shell line before agents and before changed-tree free post-merge Acceptance. Must be safe to re-run in an existing worktree. Nonzero refuses: a failed spawn removes only the worktree and branch it created; post-merge keeps the worktree |
+| `worktree_setup` | Optional shell line before agents, at story/free land after target integration and before push, and before changed-tree free post-merge Acceptance. Must be safe to re-run in an existing worktree. Nonzero refuses: a failed spawn removes only the worktree and branch it created; post-merge keeps the worktree |
 | `worktree_teardown` | Optional shell line after `free land` hands off the PR, and before `story land` or `free post-merge` removes the worktree. Must be safe to run twice. Nonzero warns and cleanup continues. Free land retains the worktree and branch |
 | `lifecycle_command` | Optional shell line with two appended, shell-quoted arguments: event and id. `sprint-open <id>` runs in the invoking repo root before recording the open sprint; `story-close <card-id>` in the story worktree after green Acceptance and before merge; `sprint-close <id>` in the invoking repo root during post-merge before the tag/release record. Nonzero refuses the guarded step. Free patches emit no lifecycle events |
 | `debt_budget` | Maximum share of a sprint spent on debt |
