@@ -309,8 +309,6 @@ def finish(card: cards.Card, merge: str, path: Path, branch: str, lead: Path, dr
 
 
 def integrate(path: Path, branch: str, target: str, sha: str) -> None:
-    if gitx.is_ancestor(sha, "HEAD", path):
-        return
     try:
         if conflict := gitx.merge(path, sha, "--no-edit"):
             again = f"in {path}, merge {target}, resolve, commit, then land again"
