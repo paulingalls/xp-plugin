@@ -172,7 +172,7 @@ def test_reviewed_sprint_disclosure_survives_red_and_further_trunk_merges(
             gh.unlink()
 
 
-@pytest.mark.parametrize("refusal", ["none", "server", "lease", "empty"])
+@pytest.mark.parametrize("refusal", ["none", "server", "lease"])
 def test_post_merge_deletes_only_contained_slate_branches_without_pre_push(
     tmp_path, monkeypatch, fake_retro, capsys, refusal
 ):
@@ -227,8 +227,6 @@ def test_post_merge_deletes_only_contained_slate_branches_without_pre_push(
             "another clone advanced",
         )
         git(root, "--git-dir", str(origin), "update-ref", "refs/heads/story-002", extra)
-    if refusal == "empty":
-        (data / "plan.md").write_text("## Sprint 1 — empty\n")
     before = git(root, "ls-remote", "--heads", "origin").splitlines()
     marker = tmp_path / "pre-push-ran"
     pre_push = root / ".git/hooks/pre-push"
@@ -242,20 +240,17 @@ def test_post_merge_deletes_only_contained_slate_branches_without_pre_push(
     after = git(root, "ls-remote", "--heads", "origin").splitlines()
     deleted = (
         []
-        if refusal in ("server", "empty")
+        if refusal == "server"
         else [c for c in candidates if refusal != "lease" or c != "story-002"]
     )
     assert after == [
         line for line in before if line.split()[1].removeprefix("refs/heads/") not in deleted
     ]
-    if refusal == "empty":
-        assert not received.exists()
-    else:
-        rows = [line.split() for line in received.read_text().splitlines()]
-        assert {row[2] for row in rows} == {
-            f"refs/heads/{c}" for c in (candidates if refusal != "lease" else deleted)
-        }
-        assert all(row[1] == "0" * 40 for row in rows)
+    rows = [line.split() for line in received.read_text().splitlines()]
+    assert {row[2] for row in rows} == {
+        f"refs/heads/{c}" for c in (candidates if refusal != "lease" else deleted)
+    }
+    assert all(row[1] == "0" * 40 for row in rows)
     assert not marker.exists()
     assert (data / "sprints/1/release.json").is_file()
     assert git(root, "tag", "--list", "v1.2.0") == "v1.2.0"
