@@ -4,6 +4,16 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.28.2
+
+- A reviewer, fixer or executor that breaks code on purpose now stops a run that hangs. It
+  limits each run to about three times the unbroken time, at least 30 seconds, through its
+  own shell tool. Before, a hung test could hold a sprint review until someone noticed.
+- A hang is reported as a finding, never as a caught defect: a busy machine can look the
+  same. The ban on `timeout` stays, because it leaves test workers running.
+
+Release steps: none.
+
 ## v1.28.1
 
 - No change to the installed plugin. This repository's own tests and git hooks now run
