@@ -28,11 +28,8 @@ every shipped path is walked by hand in a scratch consumer before a release.
 
 **Worktree setup**: `bun install --frozen-lockfile` installs the pinned dev-only
 proof CLI. Proof hosts need bun, uv, git and gitleaks. Tasks use
-`uv run --frozen pytest` with the locked dev environment; proof supplies file-level
-parallelism on Darwin and Linux. Worker setup uses the same frozen Bun install.
-Commit proves the staged `commit` set; push installs and reuses that set with lint
-and secrets. Sprint installs and runs the full suite with `bunx --no-install proof
-run --offer`, plus the ratchet. Publish the branch before full-suite Acceptance so
+`uv run --frozen pytest` with the locked dev environment. Worker setup uses the
+same frozen Bun install. Publish the branch before full-suite Acceptance so
 workers can fetch it. Every card's Acceptance ends with `bunx --no-install proof
 run --offer`; a hand-made PR runs that command before merging.
 
