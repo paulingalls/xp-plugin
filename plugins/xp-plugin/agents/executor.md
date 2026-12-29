@@ -20,7 +20,7 @@ description: Implements one story in its worktree, through the hooks.
   deviation from card or plan and why, what you could not decide. Short. You may make worktrees; remove each one you make before handback.
 - In the handback, for each test you add or change, say how you saw it red
   (the failing run before the change, or the defect put back once) and the green run
-  after. Fault-injection stays for new guards as JUDGMENT says.
+  after. When putting a defect back, time the check unbroken and limit the mutated run to about three times that time, at least 30 seconds, through the shell tool's per-call limit or, where absent, interrupt the running session (Ctrl-C); never use `timeout`. At the limit, record a hang, not a caught defect or red (host load can look the same); restore the code and go on. Fault-injection stays for new guards as JUDGMENT says.
 - In the handback, name each refactor commit and its green-before and green-after
   runs, or why the touched code needed none.
 - Each review finding you are given fixed, or a line in the handback saying why not.

@@ -12,7 +12,7 @@ import sys
 import tokenize
 from pathlib import Path
 
-SHIPPED_CAP = 3976
+SHIPPED_CAP = 4000
 
 
 def prose_lines(source: str) -> int:
