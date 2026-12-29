@@ -4,6 +4,16 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.28.3
+
+- `recover` prints a line above the session digest: when it was last written, the time now, and
+  the gap between them. Before, a session on another machine could take an old digest as current
+  (#325). The time is the file's own, so nobody stamps it, and any edit to the file resets it.
+- The close instruction says to leave out of `session.md` what the repo or GitHub already
+  records, such as versions, caps and open PRs.
+
+Release steps: none.
+
 ## v1.28.2
 
 - A reviewer, fixer or executor that breaks code on purpose now stops a run that hangs. It
