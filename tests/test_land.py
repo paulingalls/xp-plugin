@@ -333,7 +333,7 @@ def test_missing_acceptance_binary_is_red(story, capsys):
 
 def test_a_card_changed_since_spawn_is_shown_and_named_never_refused(story, capsys):
     root, data = story[0], story[1]
-    (data / "stories" / "story-001" / "card.md").write_text(CARD.split("\n", 2)[2])
+    (data / "stories" / "story-001" / "card-at-start.md").write_text(CARD.split("\n", 2)[2])
     (data / "plan.md").write_text(CARD.replace("check.py\n", "check.py\nAC: less.\n"))
     commit(root, {"merged.txt": "ok\n"}, "sprint work")
     assert land.cmd_story_land(ns("story-001")) == 0

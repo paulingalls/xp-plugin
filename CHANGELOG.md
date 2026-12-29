@@ -4,6 +4,23 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.28.6
+
+- Codex roles get their effort through `--effort`. The old `-c model_reasoning_effort` form is
+  deprecated and put a warning at the top of every Codex role log.
+- A story's start copy of its card is now `card-at-start.md`, not `card.md`. It is kept to show
+  how the card changed since; editing it never reached an agent. Edit the card in the plan file.
+- The README says what an unapproved Codex hook looks like: `hook: SessionStart Failed`, and the
+  lead gets none of the plugin's text until `/hooks` approves it.
+
+Release steps:
+- Codex roles need a Codex CLI that has `codex exec --effort` (checked with 0.180.0). An older one
+  refuses the option.
+- For a story in progress, rename `stories/<id>/card.md` in the data directory to
+  `card-at-start.md`. Otherwise the next run takes a new copy, and the reviewer no longer sees
+  card changes made before it.
+- In Codex, approve the plugin's hook again with `/hooks`.
+
 ## v1.28.5
 
 - New guide, `INSTRUCTION-FILES.md` in the installed plugin: which agent receives `CLAUDE.md`,
