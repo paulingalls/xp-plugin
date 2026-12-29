@@ -273,6 +273,7 @@ def test_post_merge_runs_after_cleanup_and_dry_run_is_inert(
         with (data / "plan.md").open("a") as out:
             out.write("\n#### story-retired — retired   [retired]\n")
             out.write("\n#### story-planned — planned   [planned]\n")
+            out.write("\n## Sprint other-sprint — later\n\n#### story-other — other   [planned]\n")
         for identifier in (*selected, *outside):
             path = data / "scratch" / identifier / "nested/output"
             path.parent.mkdir(parents=True)
