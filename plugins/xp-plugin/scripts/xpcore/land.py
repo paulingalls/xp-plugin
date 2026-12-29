@@ -8,13 +8,17 @@ from datetime import datetime, timezone
 from functools import partial
 from pathlib import Path
 
-from xpcore import cards, gitx, hooks, release, shared, story
+from xpcore import cards, config, gitx, hooks, release, shared, story
 from xpcore.config import data_root, fail, refuse, sprint_branch, trunk
 
 
 def lead_tree() -> Path:
     """The main worktree, wherever this runs from: it is the tree that holds the target."""
     return Path(next(iter(gitx.worktree_paths())))
+
+
+def free_id(slug: str) -> str:
+    return f"free-{slug.removeprefix('free-')}"
 
 
 def worktree_of(card: cards.Card) -> tuple[Path, str]:
@@ -180,14 +184,6 @@ def teardown(card: cards.Card, path: Path) -> None:
             f"warning: worktree_teardown `{line}` exited {rc}; read {hooks.log_path(log_id)};"
             " continuing"
         )
-
-
-def clear_scratch(identifier):
-    root = data_root() / "scratch"
-    if (path := root / identifier).resolve().parent != root.resolve():
-        fail(f"scratch target must be a direct child of {root}: {identifier}")
-    if path.exists():
-        shutil.rmtree(path)
 
 
 def close(
@@ -367,8 +363,7 @@ def cmd_story_land(args) -> int:
 
 
 def cmd_free_land(args) -> int:
-    card_id = f"free-{args.id.removeprefix('free-')}"
-    return land(card_id, trunk(), pr=True, dry_run=args.dry_run, tested_by=args.tested_by)
+    return land(free_id(args.id), trunk(), pr=True, dry_run=args.dry_run, tested_by=args.tested_by)
 
 
 def rewrite_session() -> None:
@@ -389,7 +384,7 @@ def free_close_next(sha: str) -> None:
 
 
 def cmd_free_post_merge(args) -> int:
-    card = cards.find_card(f"free-{args.id.removeprefix('free-')}")
+    card = cards.find_card(free_id(args.id))
     if card.status != "in-progress":
         refuse(f"{card.id} is [{card.status}], not [in-progress]; it was closed already")
     if sha := recorded_close(card.id):
@@ -451,7 +446,7 @@ def cmd_free_post_merge(args) -> int:
                 )
     if version and not tagged:
         release.tag(version, sha)
-    clear_scratch(card.id)
+    config.clear_scratch(card.id)
     close(card, sha, path, branch, lead, args.tested_by)
     shared.complete_issues([card], sha)
     print(f"{card.id} closed{release.tag_note(version)}")

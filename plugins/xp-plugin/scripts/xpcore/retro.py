@@ -5,7 +5,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from xpcore import bundle, cards, config, gitx, hooks, land, launch, shared
+from xpcore import bundle, cards, config, gitx, hooks, launch, shared
 from xpcore.lesson_issues import (
     LESSON_IDS,
     ReceiptError,
@@ -283,7 +283,7 @@ def run(identifier):
             run_ledger(identifier, path)
     finally:
         for key in [identifier, *(c.id for c in cards.read_cards(cards.sprint_slate(identifier)))]:
-            land.clear_scratch(key)
+            config.clear_scratch(key)
 
 
 def run_ledger(identifier, path):

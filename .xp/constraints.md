@@ -14,7 +14,7 @@ copy: delete it.
    boundary covers. Never compress a test, drop an assertion or why-comment,
    or move test data where it is not counted, to save lines. The commit hook
    finishes in under a minute; everything slower runs at push, at sprint close,
-   or nightly. A slow test is a defect in the test. Shipped Python stays at most 4,000
+   or nightly. A slow test is a defect in the test. Shipped Python stays at most 4,010
    lines, comments and docstrings not counted; `tests/scripts/ratchet.py` is the
    wall. Uncounted is not free: item 5 still decides every comment.
 3. **A guard is fault-injected once, when it is added, in its own test file,

@@ -3,6 +3,7 @@
 import hashlib
 import os
 import re
+import shutil
 import sys
 from pathlib import Path
 from typing import NoReturn
@@ -53,6 +54,14 @@ def data_root() -> Path:
     # The common dir, not the toplevel: every worktree of one repo shares one root.
     project = hashlib.sha256(os.path.realpath(common).encode()).hexdigest()[:12]
     return Path.home() / ".xp" / "data" / project
+
+
+def clear_scratch(identifier: str) -> None:
+    root = data_root() / "scratch"
+    if (path := root / identifier).resolve().parent != root.resolve():
+        fail(f"scratch target must be a direct child of {root}: {identifier}")
+    if path.exists():
+        shutil.rmtree(path)
 
 
 def plugin_root() -> Path:
