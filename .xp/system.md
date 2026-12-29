@@ -38,6 +38,9 @@ run --offer`; a hand-made PR runs that command before merging.
 - Prose that instructs an agent to run something is a shipped path: run it first.
 - Plugin changes are not live until tagged and installed from the marketplace
   cache; run repo scripts by path to exercise the tree.
+- Release artifacts (manifest, CHANGELOG, tag) are committed after both harness walks pass
+  on the candidate, not first as sprint-close says; a later plugin fix is walked again
+  before the release moves on (#333).
 - A milestone Measure is run once, before it is written down, against the failure it
   names: for a hub, move lines into a new file with an unrelated name. It must not improve.
 - PROCESS.md is at the session-start budget: a card that adds PROCESS.md prose
