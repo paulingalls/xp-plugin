@@ -91,45 +91,49 @@ def _output(text: str | bytes | None) -> str:
     return text.decode(errors="replace") if isinstance(text, bytes) else text or ""
 
 
-def print_milestones(run: bool = True) -> None:
-    """`run` only from a command the lead chose to run here: recover runs at every session
-    start, in any clone, so there a repo's Measure is shown, never executed."""
+def measure(root, title, body, run=True) -> str:
+    """Execute only from a command the lead chose to run here: recover runs at every
+    session start, in any clone, so it must never execute repo shell."""
+    measure = re.search(r"^Measure:[ \t]*(.*)$", body, flags=re.M)
+    if not measure or not (command := measure[1].strip()):
+        return f"{title} — no Measure"
+    if not run:
+        return f"{title} — not run: {command}"
+    branch = gitx.current_branch(root) or "detached HEAD"
+    sha = git("rev-parse", "--verify", "--quiet", "HEAD", cwd=root, check=False)[:7]
+    tree = f"{branch} @{sha or 'no commits'}" + (", dirty" if gitx.is_dirty(root) else "")
+    started = time.monotonic()
+    try:
+        proc = launch.run_shell(command, root, MEASURE_TIMEOUT, stdin=subprocess.DEVNULL)
+        output = proc.stdout + " " + proc.stderr
+        status = f"exit {proc.returncode}" if proc.returncode else ""
+    except subprocess.TimeoutExpired as exc:
+        output = _output(exc.stdout) + " " + _output(exc.stderr)
+        status = "timed out"
+    elapsed = time.monotonic() - started
+    result = " ".join((output + " " + status).split())
+    return f"{title} — {result} ({elapsed:.2f}s; {tree})"
+
+
+def print_milestones(reading) -> bool:
     root = config.toplevel()
     if root is None or not (path := root / ".xp" / "milestones.md").is_file():
-        return
+        return False
     text = re.sub(r"<!--.*?-->", "", path.read_text(errors="replace"), flags=re.S)
     sections = re.split(r"^##[ \t]+(.+)$", text, flags=re.M)
-    readings = []
-    for title, body in zip(sections[1::2], sections[2::2], strict=True):
-        measure = re.search(r"^Measure:[ \t]*(.*)$", body, flags=re.M)
-        if not measure or not (command := measure[1].strip()):
-            readings.append(f"{title.strip()} — no Measure")
-            continue
-        if not run:
-            readings.append(f"{title.strip()} — not run: {command}")
-            continue
-        branch = gitx.current_branch(root) or "detached HEAD"
-        sha = git("rev-parse", "--verify", "--quiet", "HEAD", cwd=root, check=False)[:7]
-        tree = f"{branch} @{sha or 'no commits'}" + (", dirty" if gitx.is_dirty(root) else "")
-        started = time.monotonic()
-        try:
-            proc = launch.run_shell(command, root, MEASURE_TIMEOUT, stdin=subprocess.DEVNULL)
-            output = proc.stdout + " " + proc.stderr
-            status = f"exit {proc.returncode}" if proc.returncode else ""
-        except subprocess.TimeoutExpired as exc:
-            output = _output(exc.stdout) + " " + _output(exc.stderr)
-            status = "timed out"
-        elapsed = time.monotonic() - started
-        result = " ".join((output + " " + status).split())
-        readings.append(f"{title.strip()} — {result} ({elapsed:.2f}s; {tree})")
+    readings = [
+        reading(root, title.strip(), body)
+        for title, body in zip(sections[1::2], sections[2::2], strict=True)
+    ]
     if readings:
         print(BEGIN)
         print("\n".join(readings).replace(END, "[fence marker removed]"))
         print(END)
+    return True
 
 
 def cmd_recover(args) -> int:
-    print_milestones(run=False)
+    print_milestones(lambda root, title, body: measure(root, title, body, run=False))
     digest = data_root() / "session.md"
     if digest.is_file():
         written, now = digest.stat().st_mtime, time.time()

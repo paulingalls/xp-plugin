@@ -375,8 +375,7 @@ def cmd_free(args) -> int:
         return walk(cards.Card(card_id, name, "planned", [heading]), config.trunk(), True)
     if cards.mint_free(card_id, heading):
         print(f"{card_id}: minted under ## Free in {cards.plan_path()}")
-        session.print_milestones()
-        if not (config.repo_root() / ".xp" / "milestones.md").is_file():
+        if not session.print_milestones(session.measure):
             template = config.plugin_root() / "templates" / "milestones.md"
             print(f"no .xp/milestones.md: copy {template} there; fill goals and Measures")
         choice = (
