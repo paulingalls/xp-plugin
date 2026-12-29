@@ -39,4 +39,4 @@ skips proof and records evidence. Unchanged trees allow a busy lead checkout.
 open a PR to trunk by hand.
 
 **Judgment and records:** JUDGMENT. **Hooks own tests:** Acceptance and `sprint`.
-**Close.** Rewrite `session.md`: intent, surprises, tack chosen, next; <30 lines.
+**Close.** Write `session.md` <30 lines: intent, surprises, tack, next; omit repo/GitHub facts (versions/caps/PRs).

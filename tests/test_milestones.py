@@ -106,7 +106,8 @@ def test_recover_outside_repo_and_before_first_commit(tmp_path, monkeypatch, cap
     monkeypatch.setenv("XP_DATA", str(data))
     monkeypatch.chdir(tmp_path)
     assert xp.main(["recover"]) == 0
-    assert capsys.readouterr().out.startswith("digest\n")
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].startswith("Session digest written: ") and lines[1] == "digest"
     root = tmp_path / "new"
     git(tmp_path, "init", "-q", "-b", "main", str(root))
     (root / ".xp").mkdir()
@@ -114,7 +115,9 @@ def test_recover_outside_repo_and_before_first_commit(tmp_path, monkeypatch, cap
     monkeypatch.chdir(root)
     assert xp.main(["recover"]) == 0
     out = capsys.readouterr().out
-    assert out.startswith(f"{session.BEGIN}\nNew — not run: echo distance\n{session.END}\ndigest\n")
+    assert out.startswith(f"{session.BEGIN}\nNew — not run: echo distance\n{session.END}\n")
+    lines = out.splitlines()
+    assert lines[3].startswith("Session digest written: ") and lines[4] == "digest"
 
 
 def test_story_land_without_running_measures(story, capsys):

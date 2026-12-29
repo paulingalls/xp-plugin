@@ -2,6 +2,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 
 import pytest
 import xp
@@ -81,8 +82,17 @@ PLAN = """\
 """
 
 
-@pytest.mark.parametrize("setting", ["on", "off"])
-def test_recover_lists_open_cards_with_their_stage_files(repo, capsys, monkeypatch, setting):
+@pytest.mark.parametrize(
+    "setting,age,written,gap",
+    [
+        ("on", 5 * 86400, "2026-12-23 17:30:00 IST +0530", "5 days"),
+        ("off", 7 * 60, "2026-12-28 17:23:00 IST +0530", "7 minutes"),
+        ("off", None, None, None),
+    ],
+)
+def test_recover_lists_open_cards_with_their_stage_files(
+    repo, capsys, monkeypatch, setting, age, written, gap
+):
     (repo / ".xp/config.yml").write_text(f"github_issues: {setting}\n")
     binpath = repo / "bin"
     binpath.mkdir()
@@ -100,11 +110,28 @@ def test_recover_lists_open_cards_with_their_stage_files(repo, capsys, monkeypat
     story.mkdir(parents=True)
     for name in ("plan.md", "review-1.md"):
         (story / name).write_text("x")
-    (config.data_root() / "session.md").write_text("intent: ship\n")
+    now = 1798459200
+    monkeypatch.setattr(session.time, "time", lambda: now)
+    if age is not None:
+        digest = config.data_root() / "session.md"
+        digest.write_text("intent: ship\n")
+        os.utime(digest, (now - age, now - age))
     config.record_sprint_branch("sprint-001")
-    assert xp.main(["recover"]) == 0
+    try:
+        with monkeypatch.context() as zone:
+            zone.setenv("TZ", "IST-5:30")
+            time.tzset()
+            assert xp.main(["recover"]) == 0
+    finally:
+        time.tzset()
     out = capsys.readouterr().out
-    assert out.startswith("intent: ship")
+    prefix = (
+        f"Session digest written: {written}; now: 2026-12-28 17:30:00 IST +0530; "
+        f"gap: {gap}\nintent: ship\n"
+        if age is not None
+        else "no session digest yet\n"
+    )
+    assert out.split("\n## cards\n")[0] == prefix
     hint = "; local only: xp.py card publish free-local" if setting == "on" else ""
     assert out.split("## cards\n")[1].split("\n\n## open records")[0] == (
         "story-001 — first [in-progress]\n  stages: plan.md, review-1.md\n"
