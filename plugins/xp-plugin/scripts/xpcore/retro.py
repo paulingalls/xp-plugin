@@ -274,7 +274,7 @@ def run(identifier):
                     f"merge {path} into the wiki's Lessons.md, then remove the local file"
                 )
             try:
-                gitx.git("clone", re.sub(r"(?:\.git)?$", ".wiki.git", origin(), count=1), temporary)
+                gitx.git("clone", origin().removesuffix(".git") + ".wiki.git", temporary)
             except gitx.GitError as exc:
                 url = json.loads(shared._gh("repo", "view", origin(), "--json", "url"))["url"]
                 raise ValueError(f"{exc}; create the wiki's first page at {url}/wiki") from exc
@@ -286,8 +286,7 @@ def run_ledger(identifier, path):
     folder = config.data_root() / "sprints" / identifier
     if config.github_issues():
         file_pending(path, publish)
-    snapshot = path.read_text() if path.exists() else ""
-    snapshot = synchronize(path, snapshot)
+    snapshot = synchronize(path, path.read_text() if path.exists() else "")
     if config.github_issues():
         publish(path)
     issues, live = issue_input() if config.github_issues() else (None, "")

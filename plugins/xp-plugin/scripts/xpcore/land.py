@@ -407,9 +407,8 @@ def cmd_free_post_merge(args) -> int:
     sha = release_commit(tip, lead, main)
     from xpcore.notes import post_merge_mode
 
-    mode = post_merge_mode(lead, sha)
     tagged = version = ""
-    if mode == "on":
+    if post_merge_mode(lead, sha) == "on":
         tagged = release.tag_at_head(lead, release.tree_version(lead, sha), sha)
         version = tagged.removeprefix("v") or release.version_wall("patch", lead, sha)
     tested = story_dir(card.id) / "tested_tree"
