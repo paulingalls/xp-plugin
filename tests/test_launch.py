@@ -77,10 +77,11 @@ def test_codex_argv(tmp_path, monkeypatch):
     joined = " ".join(argv)
     assert "shell_environment_policy" not in joined
     assert f"--sandbox danger-full-access --add-dir {tmp_path}" in joined
-    assert "-m gpt-6 -c model_reasoning_effort=medium" in joined and argv[-1] == "-"
-    assert "workspace-write" in launch.sandbox_line(
-        launch.agent_argv("codex", "m", "", "workspace-write")
-    )
+    assert "-m gpt-6 --effort medium" in joined and argv[-1] == "-"
+    assert "model_reasoning_effort" not in joined
+    no_effort = launch.agent_argv("codex", "m", "", "workspace-write")
+    assert "workspace-write" in launch.sandbox_line(no_effort)
+    assert "--effort" not in no_effort and "model_reasoning_effort" not in " ".join(no_effort)
     assert launch.sandbox_line(launch.agent_argv("claude", "m", "")) == ""
 
 

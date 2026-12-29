@@ -46,8 +46,7 @@ def agent_argv(harness: str, model: str, effort: str, sandbox: str = "") -> list
         return argv + ["--model", model] + (["--effort", effort] if effort else [])
     argv = ["codex", "exec", "--json", "--sandbox", sandbox or "danger-full-access"]
     argv += ["--add-dir", str(config.data_root()), "-m", model]
-    if effort:  # codex has no effort flag; the config key is the only spelling
-        argv += ["-c", f"model_reasoning_effort={effort}"]
+    argv += ["--effort", effort] if effort else []
     return [*argv, "-"]  # `-` reads the prompt from stdin, keeping it out of `ps`
 
 

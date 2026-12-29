@@ -8,7 +8,7 @@ from pathlib import Path
 from xpcore import bundle, cards, config, gitx, hooks, launch, release, session, shared
 from xpcore.config import fail
 
-CARD_AT_START = "card.md"
+CARD_AT_START = "card-at-start.md"
 REVIEW = re.compile(r"review-(\d+)\.md")
 SLUG = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 QUESTION = re.compile(r"\W*QUESTION(?:\s*\(lead\))?\W*(?::|$)")
@@ -76,7 +76,7 @@ def committed(wt: Path, base: str) -> bool:
 
 def card_changes(card: cards.Card) -> str:
     """The card's diff against its text at spawn. A change is shown to the reviewer and the
-    merge, never refused; deleting card.md re-baselines."""
+    merge, never refused; an absent copy is re-baselined by the next walk."""
     spawned = story_dir(card.id) / CARD_AT_START
     return cards.changes(spawned.read_text(), card.text) if spawned.is_file() else ""
 

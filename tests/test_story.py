@@ -99,7 +99,7 @@ def story(data, card_id):
 def test_single_file_card_skips_planning(repo):
     assert xp.main(["story", "story-002"]) == 0
     assert sorted(p.name for p in story(repo, "story-002").iterdir()) == [
-        "card.md",
+        "card-at-start.md",
         "handback.md",
         "review-1.md",
         "setup.ok",
@@ -113,8 +113,8 @@ def test_full_walk_then_rerun_is_a_noop(repo, capsys):
     initial_out = capsys.readouterr().out
     assert_fix_next(initial_out, repo, "story-001")
     sdir = story(repo, "story-001")
-    names = {"card.md", "plan.md", "plan-review.md", "handback.md", "review-1.md", "setup.ok"}
-    names.add("worktrees.before")
+    names = {"plan.md", "plan-review.md", "handback.md", "review-1.md", "setup.ok"}
+    names.update({"card-at-start.md", "worktrees.before"})
     assert {p.name for p in sdir.iterdir()} == names
     assert "[in-progress]" in (repo / "plan.md").read_text().splitlines()[1]
     wt = repo / "worktrees" / "story-001"
@@ -274,7 +274,7 @@ def test_a_handback_without_commits_reruns_the_executor(repo, monkeypatch, capsy
 
 def test_the_reviewer_sees_the_card_as_spawned_and_as_it_is_now(repo, capsys):
     assert xp.main(["story", "story-002"]) == 0
-    spawned = (story(repo, "story-002") / "card.md").read_text()
+    spawned = (story(repo, "story-002") / "card-at-start.md").read_text()
     assert spawned.startswith("#### story-002 — One file   [in-progress]\nFiles: a.py")
     prompt = (repo / "reviewer.prompt").read_text()
     assert "===== Angle =====" not in prompt
@@ -291,7 +291,7 @@ def test_the_reviewer_sees_the_card_as_spawned_and_as_it_is_now(repo, capsys):
     assert "## Card changes since spawn\n--- card as spawned\n+++ card now\n" in prompt
     assert "\n+AC: less.\n" in prompt
     assert xp.main(["story", "story-002"]) == 0
-    assert (story(repo, "story-002") / "card.md").read_text() == spawned
+    assert (story(repo, "story-002") / "card-at-start.md").read_text() == spawned
 
 
 def test_a_deleted_plan_replans_and_rereviews_the_plan(repo):

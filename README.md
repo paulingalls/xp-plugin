@@ -341,8 +341,9 @@ gh commands printed by the refusal. Post-merge cannot rerun after release.
 
 ## Codex notes
 
-- **Trust the hooks first.** Codex skips unapproved plugin hooks silently. Approve them
-  with `/hooks`, and again after every plugin update.
+- **Trust the hooks first.** Codex reports `hook: SessionStart Failed` for unapproved plugin hooks,
+  and the lead receives none of the plugin's text. Approve them with `/hooks`, and again
+  after every plugin update.
 - **A Codex lead needs `codex --sandbox danger-full-access`.** Under the default
   `workspace-write`, a nested `codex exec` cannot initialise inside another Codex session.
   The network a nested `claude -p` needs is also off. A Claude lead has no such limit.
