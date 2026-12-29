@@ -113,8 +113,8 @@ exists. Then fill in:
   pre-push runs the broader tests. The `sprint` hook is the release suite. `nightly` is
   optional and wired to your own scheduler. Test commands live only here.
 - **`.xp/milestones.md`.** Goals in the user's words, each with a runnable Measure.
-  `recover` runs them at the start of every session. For an existing `.xp/`, copy the
-  plugin's `templates/milestones.md` there first.
+  `recover` lists milestones by title without running their Measures. For an existing
+  `.xp/`, copy the plugin's `templates/milestones.md` there first.
 - **`.xp/config.yml`.** Choose `versioning`, the `roles`, and whether to use GitHub
   issues; see [Configuration](#configuration).
 - **`.xp/system.md`.** Describe the product, especially Surfaces & acceptance.
@@ -185,7 +185,7 @@ roles:
 ```
 xp.py setup                     scaffold .xp/ and the hooks
 xp.py release stamp             publish merged change notes and push trunk plus tag
-xp.py recover                   show milestone Measures, then digest, unfinished cards, open records
+xp.py recover                   show dated digest, milestone titles, unfinished cards, open records
 xp.py sprint plan <id>          fresh review of the slate
 xp.py sprint open <id>          on branch sprint-<id> (e.g. sprint-auth-cleanup), cut from trunk by you
 xp.py sprint review <id>        one reviewer per angle over the sprint, one fix pass

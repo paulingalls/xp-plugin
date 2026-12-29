@@ -91,14 +91,12 @@ def _output(text: str | bytes | None) -> str:
     return text.decode(errors="replace") if isinstance(text, bytes) else text or ""
 
 
-def measure(root, title, body, run=True) -> str:
+def measure(root, title, body) -> str:
     """Execute only from a command the lead chose to run here: recover runs at every
     session start, in any clone, so it must never execute repo shell."""
     measure = re.search(r"^Measure:[ \t]*(.*)$", body, flags=re.M)
     if not measure or not (command := measure[1].strip()):
         return f"{title} — no Measure"
-    if not run:
-        return f"{title} — not run: {command}"
     branch = gitx.current_branch(root) or "detached HEAD"
     sha = git("rev-parse", "--verify", "--quiet", "HEAD", cwd=root, check=False)[:7]
     tree = f"{branch} @{sha or 'no commits'}" + (", dirty" if gitx.is_dirty(root) else "")
@@ -121,19 +119,15 @@ def print_milestones(reading) -> bool:
         return False
     text = re.sub(r"<!--.*?-->", "", path.read_text(errors="replace"), flags=re.S)
     sections = re.split(r"^##[ \t]+(.+)$", text, flags=re.M)
-    readings = [
-        reading(root, title.strip(), body)
-        for title, body in zip(sections[1::2], sections[2::2], strict=True)
-    ]
+    readings = []
+    for title, body in zip(sections[1::2], sections[2::2], strict=True):
+        readings.append(reading(root, title.strip(), body))
     if readings:
-        print(BEGIN)
-        print("\n".join(readings).replace(END, "[fence marker removed]"))
-        print(END)
+        print(BEGIN, "\n".join(readings).replace(END, "[fence marker removed]"), END, sep="\n")
     return True
 
 
 def cmd_recover(args) -> int:
-    print_milestones(lambda root, title, body: measure(root, title, body, run=False))
     digest = data_root() / "session.md"
     if digest.is_file():
         written, now = digest.stat().st_mtime, time.time()
@@ -150,6 +144,8 @@ def cmd_recover(args) -> int:
         print(digest.read_text().rstrip())
     else:
         print("no session digest yet")
+    if print_milestones(lambda root, title, body: title):
+        print("Milestones: .xp/milestones.md")
     print("\n## cards")
     if not cards.plan_path().is_file():
         print(f"no plan at {cards.plan_path()}")

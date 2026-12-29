@@ -384,7 +384,8 @@ def cmd_free(args) -> int:
             else ""
         )
         print(
-            "next: write Context, Measure, AC, Files and Acceptance under it,"
+            "next: read .xp/system.md, then write Context, Measure, AC, Files and Acceptance"
+            " under it,"
             f" then run xp.py free {name}{choice}"
         )
         return 0

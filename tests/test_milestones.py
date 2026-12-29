@@ -38,7 +38,6 @@ def snapshot(root):
 
 
 def readings(capsys, slug):
-    """Free mint is a deliberate command, so it runs the Measures; recover only shows them."""
     assert xp.main(["free", slug]) == 0
     out = capsys.readouterr().out.splitlines()
     if session.BEGIN not in out:
@@ -115,9 +114,9 @@ def test_recover_outside_repo_and_before_first_commit(tmp_path, monkeypatch, cap
     monkeypatch.chdir(root)
     assert xp.main(["recover"]) == 0
     out = capsys.readouterr().out
-    assert out.startswith(f"{session.BEGIN}\nNew — not run: echo distance\n{session.END}\n")
     lines = out.splitlines()
-    assert lines[3].startswith("Session digest written: ") and lines[4] == "digest"
+    assert lines[0].startswith("Session digest written: ") and lines[1] == "digest"
+    assert f"{session.BEGIN}\nNew\n{session.END}\n" in out
 
 
 def test_story_land_without_running_measures(story, capsys):
@@ -147,7 +146,7 @@ def test_free_mint_measures_before_next_instruction(tmp_path, monkeypatch, capsy
     assert xp.main(["free", "new-patch"]) == 0
     out = capsys.readouterr().out
     assert out.index("minted under ## Free") < out.index("First — distance=2")
-    assert out.index("Second — distance=3") < out.index("next: write Context")
+    assert out.index("Second — distance=3") < out.index("next:")
     for line in out.splitlines():
         if line.startswith(("First —", "Second —")):
             assert re.search(label(root), line)
@@ -160,7 +159,7 @@ def test_free_mint_without_milestones_says_to_copy_the_template(tmp_path, monkey
     out = capsys.readouterr().out
     template = session.plugin_root() / "templates" / "milestones.md"
     assert f"no .xp/milestones.md: copy {template} there" in out
-    assert out.index("no .xp/milestones.md") < out.index("next: write Context")
+    assert out.index("no .xp/milestones.md") < out.index("next:")
 
 
 def test_retros_measure_reads_project_wikis(tmp_path, monkeypatch, capsys):
