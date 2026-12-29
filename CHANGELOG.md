@@ -4,6 +4,18 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.28.5
+
+- New guide, `INSTRUCTION-FILES.md` in the installed plugin: which agent receives `CLAUDE.md`,
+  `AGENTS.md`, `.xp/constraints.md`, `.xp/system.md` and private memory in Claude Code and Codex,
+  where a new rule goes, and what to take out of a file that has grown too big. The README and
+  `/xp-setup` point to it.
+- A retro prefers a hook, lint rule or test to new rule text, then changing or deleting an
+  existing line. New text names what it replaces, and a written rule that was broken again is
+  enforced, replaced or deleted, never lengthened.
+
+Release steps: none.
+
 ## v1.28.4
 
 - `recover` prints the dated session digest first, then milestone titles. It no longer prints

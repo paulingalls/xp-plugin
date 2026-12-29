@@ -121,6 +121,9 @@ exists. Then fill in:
 - **`.xp/constraints.md`.** The project's rules, which reviewers cite. Cap the entire
   UTF-8 file at 4,000 bytes to fit Codex's 10,000-byte SessionStart hook limit.
 
+See [Where a project's agent instructions go](plugins/xp-plugin/INSTRUCTION-FILES.md)
+when filling in these project files.
+
 ## Roles
 
 Each seat in `roles:` is `harness/model[/effort]`, with harness `claude` or `codex`. A
