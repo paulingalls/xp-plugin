@@ -17,10 +17,6 @@ def lead_tree() -> Path:
     return Path(next(iter(gitx.worktree_paths())))
 
 
-def free_id(slug: str) -> str:
-    return slug if slug.startswith("free-") else f"free-{slug}"
-
-
 def worktree_of(card: cards.Card) -> tuple[Path, str]:
     path = story.worktree(card.id)
     if not path.is_dir():
@@ -187,7 +183,10 @@ def teardown(card: cards.Card, path: Path) -> None:
 
 
 def clear_scratch(identifier):
-    if (path := data_root() / "scratch" / identifier).exists():
+    root = data_root() / "scratch"
+    if (path := root / identifier).resolve().parent != root.resolve():
+        fail(f"scratch target must be a direct child of {root}: {identifier}")
+    if path.exists():
         shutil.rmtree(path)
 
 
@@ -368,7 +367,8 @@ def cmd_story_land(args) -> int:
 
 
 def cmd_free_land(args) -> int:
-    return land(free_id(args.id), trunk(), pr=True, dry_run=args.dry_run, tested_by=args.tested_by)
+    card_id = f"free-{args.id.removeprefix('free-')}"
+    return land(card_id, trunk(), pr=True, dry_run=args.dry_run, tested_by=args.tested_by)
 
 
 def rewrite_session() -> None:
@@ -389,7 +389,7 @@ def free_close_next(sha: str) -> None:
 
 
 def cmd_free_post_merge(args) -> int:
-    card = cards.find_card(free_id(args.id))
+    card = cards.find_card(f"free-{args.id.removeprefix('free-')}")
     if card.status != "in-progress":
         refuse(f"{card.id} is [{card.status}], not [in-progress]; it was closed already")
     if sha := recorded_close(card.id):
