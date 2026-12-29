@@ -15,7 +15,7 @@ can change them. Lines marked *(judgment)* are advice, not enforced limits.
 | `.xp/constraints.md` | head, up to the room left | same | whole | whole |
 | `.xp/system.md` | **no** | **no** | whole | whole |
 | `CLAUDE.md` | whole | only through `AGENTS.md` | whole | only through `AGENTS.md` |
-| `AGENTS.md` | only when there is no `CLAUDE.md` | first 32 KiB | only when there is no `CLAUDE.md` | first 32 KiB |
+| `AGENTS.md` | only when there is no `CLAUDE.md` | within the 32 KiB chain budget | only when there is no `CLAUDE.md` | within the 32 KiB chain budget |
 | Claude private memory index | yes | no | **yes**, on the lead's machine | no |
 | Session digest (`session.md`) | through `recover` | through `recover` | retro only | retro only |
 
