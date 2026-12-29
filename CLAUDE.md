@@ -26,8 +26,10 @@ Honesty > Courage > Simplicity > Feedback > Communication.
 
 ## Commands
 
-- Tests: `pytest -q -n 6` (the commit and push hooks run this). No test launches a real
-  agent; the shipped paths are walked by hand before a release.
+- Tests: install with `bun install --frozen-lockfile` before committing. Hooks use
+  frozen proof tasks: commit proves the staged `commit` set, push reuses it, and
+  sprint runs `bunx --no-install proof run --offer` for the full suite. No test
+  launches a real agent; the shipped paths are walked by hand before a release.
 - Lint: `ruff check --fix . && ruff format .`
 - Hooks: `lefthook install` once per clone. Never `--no-verify`.
 - Running a plugin command on this repo: `python3 plugins/xp-plugin/scripts/xp.py --help`.
