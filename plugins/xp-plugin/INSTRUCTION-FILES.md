@@ -36,8 +36,8 @@ Sources: [Claude memory](https://code.claude.com/docs/en/memory),
 
 Commit the symlink, so worktrees carry it. Codex reads one file per directory from the
 root down, `AGENTS.override.md` before `AGENTS.md`, and 32 KiB is the default for all of
-them together (`project_doc_max_bytes`). Past it the tail is dropped, with a warning in the
-role's log that nobody reads on a green run.
+them together (`project_doc_max_bytes`). Past it the rest is cut, with a
+warning in the role's log: shorten the files or raise the setting.
 
 ## Where a new rule goes
 
