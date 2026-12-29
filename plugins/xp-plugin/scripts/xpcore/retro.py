@@ -5,7 +5,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from xpcore import bundle, cards, config, gitx, hooks, launch, shared
+from xpcore import bundle, cards, config, gitx, hooks, land, launch, shared
 from xpcore.lesson_issues import (
     LESSON_IDS,
     ReceiptError,
@@ -266,20 +266,24 @@ def publish(path):
 def run(identifier):
     if not (config.data_root() / "sprints" / identifier / "release.json").is_file():
         raise ValueError("sprint must be released first")
-    path = ledger_path()
-    with tempfile.TemporaryDirectory() as temporary:
-        if config.github_issues():
-            if path.exists():
-                raise ValueError(
-                    f"merge {path} into the wiki's Lessons.md, then remove the local file"
-                )
-            try:
-                gitx.git("clone", origin().removesuffix(".git") + ".wiki.git", temporary)
-            except gitx.GitError as exc:
-                url = json.loads(shared._gh("repo", "view", origin(), "--json", "url"))["url"]
-                raise ValueError(f"{exc}; create the wiki's first page at {url}/wiki") from exc
-            path = Path(temporary) / "Lessons.md"
-        run_ledger(identifier, path)
+    try:
+        path = ledger_path()
+        with tempfile.TemporaryDirectory() as temporary:
+            if config.github_issues():
+                if path.exists():
+                    raise ValueError(
+                        f"merge {path} into the wiki's Lessons.md, then remove the local file"
+                    )
+                try:
+                    gitx.git("clone", origin().removesuffix(".git") + ".wiki.git", temporary)
+                except gitx.GitError as exc:
+                    url = json.loads(shared._gh("repo", "view", origin(), "--json", "url"))["url"]
+                    raise ValueError(f"{exc}; create the wiki's first page at {url}/wiki") from exc
+                path = Path(temporary) / "Lessons.md"
+            run_ledger(identifier, path)
+    finally:
+        for key in [identifier, *(c.id for c in cards.read_cards(cards.sprint_slate(identifier)))]:
+            land.clear_scratch(key)
 
 
 def run_ledger(identifier, path):
