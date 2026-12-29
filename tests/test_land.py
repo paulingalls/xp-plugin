@@ -120,6 +120,9 @@ def story(tmp_path, monkeypatch):
 @pytest.mark.parametrize("override", [False, True])
 def test_green_acceptance_on_the_merged_clean_tree_lands_and_closes(story, capsys, override):
     root, data, wt, late = story
+    scratch = data / "scratch/story-001/nested/output"
+    scratch.parent.mkdir(parents=True)
+    scratch.write_bytes(b"before\x00after")
     trace = data / "proof"
     setup = data / "setup"
     setup_command(root, setup, 23 if override else 0)
@@ -151,6 +154,7 @@ def test_green_acceptance_on_the_merged_clean_tree_lands_and_closes(story, capsy
     assert cards.find_card("story-001").status == "done"
     closed = json.loads((data / "landed.jsonl").read_text())
     assert closed["id"] == "story-001" and closed["merge"] == git(root, "rev-parse", "HEAD")
+    assert scratch.read_bytes() == b"before\x00after"
     assert not wt.exists() and git(root, "branch", "--list", "story-001-thing") == ""
 
 

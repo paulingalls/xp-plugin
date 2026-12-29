@@ -46,6 +46,7 @@ def prompt(
         ("Findings", findings.strip()),
         ("Angle", angle.strip()),
         ("Context", extra.strip()),
+        ("Scratch", _read(root / "SCRATCH.md")),
         ("Paths (<data> is DATA)", "\n".join(f"- {k}: {v}" for k, v in named.items())),
     )
     return (

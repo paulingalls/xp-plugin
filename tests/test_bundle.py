@@ -49,6 +49,15 @@ def test_a_slate_is_its_own_section_not_a_card(repo):
 
 def test_every_charter_is_three_short_sections(repo):
     for path in sorted((config.plugin_root() / "agents").glob("*.md")):
+        text = bundle.prompt(path.stem)
+        policy = (config.plugin_root() / "SCRATCH.md").read_text().strip()
+        assert text.count("===== Scratch =====\n" + policy) == text.count("===== Scratch") == 1
+        assert (
+            "Temporary files go under `<data>/scratch/<id>/`, never under /tmp.\n"
+            "Use CARD_ID for `<id>`; with no CARD_ID, use the sprint id from the slate heading.\n"
+            "The roles share the folder, which is deleted once the work is released to trunk.\n"
+            "Anything that must outlive the release goes in the handback or findings text."
+        ) in text
         lines = path.read_text().splitlines()
         assert len(lines) <= 40, path.name
         assert [ln for ln in lines if ln.startswith("## ")] == ["## Read", "## Produce", "## Own"]

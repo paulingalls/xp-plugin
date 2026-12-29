@@ -75,10 +75,14 @@ def test_direct_persistence_rerun_and_private_narrative(tmp_path, monkeypatch, f
         assert value in output.out
     assert "PRIVATE NARRATIVE" in (data / "logs/1-retro.log").read_text()
     assert "--model opus" in (fake_retro / "retro-argv").read_text()
+    scratch = data / "scratch/1"
+    scratch.mkdir(parents=True)
+    (scratch / "rerun").write_bytes(b"rerun\x00")
     monkeypatch.setenv(
         "RETRO_MARKDOWN", "## Misses\nChanged\n## Sightings\nNew\n## Proposals\nDelete\n"
     )
     assert xp.main(["retro", "1"]) == 0
+    assert not scratch.exists()
     assert ledger.read_text() == first
     result(monkeypatch, "Reworded lesson")
     assert xp.main(["retro", "1"]) == 0
@@ -111,6 +115,9 @@ def test_failure_preserves_previous(tmp_path, monkeypatch, fake_retro, capsys, f
     ledger.write_text("# previous ledger\n")
     result(monkeypatch)
     if failure == "exit":
+        scratch = data / "scratch/1"
+        scratch.mkdir(parents=True)
+        (scratch / "rerun").write_bytes(b"rerun\x00")
         monkeypatch.setenv("RETRO_EXIT", "1")
     elif failure == "missing":
         monkeypatch.setenv("RETRO_MISSING", "1")
@@ -138,6 +145,8 @@ def test_failure_preserves_previous(tmp_path, monkeypatch, fake_retro, capsys, f
 
         monkeypatch.setattr(Path, "replace", replace)
     assert xp.main(["retro", "1"]) != 0
+    if failure == "exit":
+        assert not scratch.exists()
     assert old.read_text() == previous
     assert ledger.read_text() == "# previous ledger\n"
     assert "xp.py retro 1" in capsys.readouterr().err
@@ -258,12 +267,31 @@ def test_post_merge_runs_after_cleanup_and_dry_run_is_inert(
     root, data, _ = repo
     fake_gh(tmp_path, monkeypatch)
     result(monkeypatch)
+    selected = ("1", "story-001", "story-retired", "story-planned")
+    outside = ("story-other", "other-sprint")
+    if not failed:
+        with (data / "plan.md").open("a") as out:
+            out.write("\n#### story-retired — retired   [retired]\n")
+            out.write("\n#### story-planned — planned   [planned]\n")
+        for identifier in (*selected, *outside):
+            path = data / "scratch" / identifier / "nested/output"
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b"keep\x00output")
+        for name in ("stories/story-001/evidence/old", "sprints/1/evidence/old"):
+            path = data / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"permanent\x00")
     script = tmp_path / "retro-bin/claude"
     script.write_text(
         script.read_text().replace(
             "prompt = sys.stdin.read()",
             'assert Path(os.environ["XP_DATA"], "sprints/1/release.json").is_file()\n'
             'assert not Path(os.environ["XP_DATA"], "sprint_branch").exists()\n'
+            'scratch = Path(os.environ["XP_DATA"], "scratch/1")\n'
+            'if not os.environ.get("RETRO_EXIT"):\n'
+            "    assert scratch.is_dir()\n"
+            '    assert (scratch / "nested/output").read_bytes() == b"keep\\x00output"\n'
+            '    (scratch / "seat-output").write_bytes(b"created during seat")\n'
             "import subprocess\n"
             'assert not subprocess.check_output(["git", "branch", "--list", "sprint-1"]).strip()\n'
             "prompt = sys.stdin.read()",
@@ -272,7 +300,18 @@ def test_post_merge_runs_after_cleanup_and_dry_run_is_inert(
     assert xp.main(["sprint", "land", "1"]) == 0
     merge_on_trunk(root)
     capsys.readouterr()
+    permanent = {
+        path: path.read_bytes()
+        for name in ("stories", "sprints")
+        for path in (data / name).rglob("*")
+        if path.is_file()
+    }
     assert xp.main(["sprint", "post-merge", "1", "--dry-run"]) == 0
+    if not failed:
+        for identifier in (*selected, *outside):
+            assert (
+                data / "scratch" / identifier / "nested/output"
+            ).read_bytes() == b"keep\x00output"
     folder = data / "sprints/1"
     assert not (folder / "release.json").exists()
     assert not (fake_retro / "retro-prompt").exists()
@@ -282,6 +321,14 @@ def test_post_merge_runs_after_cleanup_and_dry_run_is_inert(
         monkeypatch.setenv("RETRO_EXIT", "1")
     assert xp.main(["sprint", "post-merge", "1"]) == 0
     output = capsys.readouterr()
+    assert {path: path.read_bytes() for path in permanent} == permanent
+    if not failed:
+        for identifier in selected:
+            assert not (data / "scratch" / identifier).exists()
+        for identifier in outside:
+            assert (
+                data / "scratch" / identifier / "nested/output"
+            ).read_bytes() == b"keep\x00output"
     assert "PRIVATE NARRATIVE" not in output.out + output.err
     assert (folder / "release.json").is_file()
     assert config.sprint_branch() == ""

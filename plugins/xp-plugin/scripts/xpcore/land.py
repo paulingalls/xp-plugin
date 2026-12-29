@@ -10,7 +10,6 @@ from pathlib import Path
 
 from xpcore import cards, gitx, hooks, release, shared, story
 from xpcore.config import data_root, fail, refuse, sprint_branch, trunk
-from xpcore.story import card_changes, last_reviewed, reviews, story_dir, worktree
 
 
 def lead_tree() -> Path:
@@ -23,7 +22,7 @@ def free_id(slug: str) -> str:
 
 
 def worktree_of(card: cards.Card) -> tuple[Path, str]:
-    path = worktree(card.id)
+    path = story.worktree(card.id)
     if not path.is_dir():
         refuse(f"no worktree at {path}; run `xp.py story {card.id}` (or free) to create it")
     branch = gitx.current_branch(path)
@@ -33,12 +32,13 @@ def worktree_of(card: cards.Card) -> tuple[Path, str]:
 
 
 def merge_body(card: cards.Card, branch: str, base: str, cwd) -> str:
-    sdir = story_dir(card.id)
+    sdir = story.story_dir(card.id)
     lines = [f"{card.id}: {card.title}", ""]
-    lines += [f"- {p.name}" for _, p in reviews(sdir)] or ["- no review files"]
-    if card_changes(card):
+    lines += [f"- {p.name}" for _, p in story.reviews(sdir)] or ["- no review files"]
+    if story.card_changes(card):
         lines.append("- card changed since spawn")
-    if line := unreviewed_range(branch, base, last_reviewed(p for _, p in reviews(sdir)), cwd):
+    seen = story.last_reviewed(p for _, p in story.reviews(sdir))
+    if line := unreviewed_range(branch, base, seen, cwd):
         lines += ["", line]
     return "\n".join(lines) + "\n"
 
@@ -186,6 +186,11 @@ def teardown(card: cards.Card, path: Path) -> None:
         )
 
 
+def clear_scratch(identifier):
+    if (path := data_root() / "scratch" / identifier).exists():
+        shutil.rmtree(path)
+
+
 def close(
     card: cards.Card,
     merge: str,
@@ -229,7 +234,7 @@ def land(card_id: str, target: str, *, pr: bool, dry_run: bool, tested_by: str |
         refuse(f"{lead} must be on {target} and clean to merge into; switch or commit there")
     if (before := story.worktree_record(card.id)).exists():
         for extra in sorted(gitx.worktree_paths(lead) - set(before.read_text().splitlines())):
-            if not Path(extra).resolve().is_relative_to(worktree(card.id).parent.resolve()):
+            if not Path(extra).resolve().is_relative_to(story.worktree(card.id).parent.resolve()):
                 print(
                     f"warning: {extra} made since this story started; check that no running"
                     f" role is using it before `git worktree remove {extra}`"
@@ -266,16 +271,16 @@ def land(card_id: str, target: str, *, pr: bool, dry_run: bool, tested_by: str |
         acceptance(card, path, hooks.slot_id("acceptance", card.id), branch, "fix, then land again")
     tree = gitx.git("rev-parse", "HEAD^{tree}", cwd=path)
     if pr:
-        story_dir(card.id).mkdir(parents=True, exist_ok=True)
-        (story_dir(card.id) / "tested_tree").write_text(tree + "\n")
-    if diff := card_changes(card):
+        story.story_dir(card.id).mkdir(parents=True, exist_ok=True)
+        (story.story_dir(card.id) / "tested_tree").write_text(tree + "\n")
+    if diff := story.card_changes(card):
         print(f"{card.id}: card changed since spawn:\n{diff}")
     shared.sync(card)
     if pr:
         after = f"after it merges, run `xp.py free post-merge {card.id}`"
         tip = gitx.head(path)
         pull_request(branch, target, path, after, title=card.title, body=body)
-        (story_dir(card.id) / "tip").write_text(tip + "\n")
+        (story.story_dir(card.id) / "tip").write_text(tip + "\n")
         teardown(card, path)
         print(
             f"next: for a review fix after land, rerun the configured worktree_setup in {path},"
@@ -392,9 +397,9 @@ def cmd_free_post_merge(args) -> int:
         shared.complete_issues([card], sha)
         free_close_next(sha)
         return result
-    path = worktree(card.id)
+    path = story.worktree(card.id)
     branch = gitx.current_branch(path) if path.exists() else ""
-    tip_file = story_dir(card.id) / "tip"
+    tip_file = story.story_dir(card.id) / "tip"
     tip = branch or (tip_file.read_text().strip() if tip_file.is_file() else "")
     if not tip:
         refuse(
@@ -407,12 +412,11 @@ def cmd_free_post_merge(args) -> int:
     sha = release_commit(tip, lead, main)
     from xpcore.notes import post_merge_mode
 
-    mode = post_merge_mode(lead, sha)
     tagged = version = ""
-    if mode == "on":
+    if post_merge_mode(lead, sha) == "on":
         tagged = release.tag_at_head(lead, release.tree_version(lead, sha), sha)
         version = tagged.removeprefix("v") or release.version_wall("patch", lead, sha)
-    tested = story_dir(card.id) / "tested_tree"
+    tested = story.story_dir(card.id) / "tested_tree"
     tree = gitx.git("rev-parse", f"{sha}^{{tree}}", cwd=lead)
     changed = not tested.is_file() or tested.read_text().strip() != tree
     if args.tested_by is not None:
@@ -447,6 +451,7 @@ def cmd_free_post_merge(args) -> int:
                 )
     if version and not tagged:
         release.tag(version, sha)
+    clear_scratch(card.id)
     close(card, sha, path, branch, lead, args.tested_by)
     shared.complete_issues([card], sha)
     print(f"{card.id} closed{release.tag_note(version)}")
