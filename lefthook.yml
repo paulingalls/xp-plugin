@@ -39,6 +39,7 @@ pre-push:
     - name: lint
       run: ruff check .
     - name: tests
+      # Not the full suite: workers can fetch only a pushed commit, so sprint offers it.
       run: bunx --no-install proof run --set commit
 
 sprint:

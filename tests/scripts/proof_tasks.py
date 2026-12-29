@@ -82,6 +82,8 @@ def main():
         inputs = ["$suite", *closure(path, edges)]
         if name == "milestones":
             inputs.append(".xp/milestones.md")
+        # post_merge walks build scratch repos and hold a third of the suite's time; they
+        # leave the commit set so its hook stays under a minute on a loaded machine (#237).
         halves = [(name, "", quick)]
         if quick and late:
             halves = [
