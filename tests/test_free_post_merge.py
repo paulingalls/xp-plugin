@@ -99,8 +99,6 @@ def test_free_post_merge_releases_tested_merge_off_dirty_lead(
     assert trace.read_text().splitlines() == ([] if deleted else ["teardown"])
     out = capsys.readouterr().out
     assert "the merged tree is the one land recorded" in out and "distance=" not in out
-    assert xp.main(["recover"]) == 0
-    assert capsys.readouterr().out.splitlines()[1] == "First — not run: cat first.txt"
     assert git(root, "rev-parse", "v1.1.1^{commit}") == sha
     record = json.loads((data / "landed.jsonl").read_text())
     assert record["merge"] == sha and "tested_by" not in record

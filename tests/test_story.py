@@ -206,7 +206,7 @@ def test_free_mints_its_card_then_stops_for_the_lead(repo, capsys, setting):
         else ""
     )
     assert next_line == (
-        "next: write Context, Measure, AC, Files and Acceptance under it,"
+        "next: read .xp/system.md, then write Context, Measure, AC, Files and Acceptance under it,"
         f" then run xp.py free fix-typo{choice}"
     )
     assert roles(repo) == []

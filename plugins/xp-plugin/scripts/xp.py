@@ -56,7 +56,7 @@ def build() -> argparse.ArgumentParser:
             "recover",
             "session",
             "cmd_recover",
-            "show milestone Measures, print digest, open cards, open records",
+            "show dated digest, milestone titles, open cards, open records",
         ),
     ):
         sub.add_parser(name, help=text, description=text).set_defaults(run=handler(module, fn))

@@ -15,6 +15,8 @@ words>`. Compare the previous slate's reading.
 Choose a descriptive sprint slug, such as `auth-cleanup`. Use it verbatim in the
 `## Sprint <id>` slate heading and `sprint-<id>` branch.
 
+Read `.xp/system.md` before writing cards.
+
 Write the sprint's cards in the plan file `recover` names, in the shape the
 plugin's `templates/plan.md` shows. Carry unfinished cards, and cards claimed under `## Claimed`, forward first. Each
 card's Acceptance is one command, run from the repository root, that executes its
