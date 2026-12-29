@@ -7,4 +7,4 @@ generate:
   run: uv run --frozen python tests/scripts/proof_tasks.py
   inputs: [$suite, tests/**/*.py]
 inputs:
-  suite: [tests/conftest.py, pytest.ini, pyproject.toml, uv.lock, plugins/xp-plugin/**]
+  suite: [.python-version, tests/conftest.py, pytest.ini, pyproject.toml, uv.lock, plugins/xp-plugin/**]
