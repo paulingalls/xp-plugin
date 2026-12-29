@@ -8,6 +8,7 @@ from pathlib import Path
 from xpcore import bundle, cards, config, gitx, hooks, launch, release, session, shared
 from xpcore.config import fail
 
+CARD_AT_START = "card.md"
 REVIEW = re.compile(r"review-(\d+)\.md")
 SLUG = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 QUESTION = re.compile(r"\W*QUESTION(?:\s*\(lead\))?\W*(?::|$)")
@@ -76,7 +77,7 @@ def committed(wt: Path, base: str) -> bool:
 def card_changes(card: cards.Card) -> str:
     """The card's diff against its text at spawn. A change is shown to the reviewer and the
     merge, never refused; deleting card.md re-baselines."""
-    spawned = story_dir(card.id) / "card.md"
+    spawned = story_dir(card.id) / CARD_AT_START
     return cards.changes(spawned.read_text(), card.text) if spawned.is_file() else ""
 
 
@@ -257,7 +258,7 @@ def walk(card: cards.Card, base: str, dry: bool) -> int:
         print(f"{card.id}: [in-progress]")
         card = cards.find_card(card.id)
     shared.sync(card)  # every run, so a start whose sync refused republishes on its rerun
-    if not (spawned := sdir / "card.md").is_file():
+    if not (spawned := sdir / CARD_AT_START).is_file():
         spawned.write_text(card.text)
     ran = []
     while todo := stages(card, sdir, wt, base):
