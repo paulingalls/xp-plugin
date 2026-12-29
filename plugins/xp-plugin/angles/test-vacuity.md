@@ -2,7 +2,7 @@
 
 A check that cannot fail against the defect it names certifies a falsehood.
 
-Run each mutation's check once, one at a time, in the foreground, with the narrowest command that reaches the test, never under `timeout`, `&`, xargs/parallel or a backgrounded loop; restore the code before the next mutation; a hang is a finding.
+Time the narrowest check with the code unbroken. Run each mutation's check once, one at a time, in the foreground, limited to about three times that duration through the shell tool: set its per-call time limit, or, where it has none, interrupt the running session (Ctrl-C) at the limit. Polling alone does not stop it. Never use `timeout`, `&`, xargs/parallel or a backgrounded loop. At the limit, record a hang, not a caught defect: a loaded host can look the same. After every mutation, restore the code and go on.
 
 For every guard, assertion, validation and test this diff adds or changes:
 
