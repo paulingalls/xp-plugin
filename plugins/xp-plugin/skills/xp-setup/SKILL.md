@@ -12,11 +12,13 @@ cannot know: every `EDIT-ME` in the hook files (quick tests at pre-commit, under
 a minute; broader tests at pre-push; the release suite in the `sprint` hook;
 `nightly` if the project wants one); `versioning` (and `version_files` when on) and `roles` in the config,
 with a reviewer from a different model family than the executor; `.xp/system.md`,
-especially Surfaces & acceptance; and `.xp/constraints.md`; goals and runnable Measures in `.xp/milestones.md`. Every harness the
+especially Surfaces & acceptance; and `.xp/constraints.md` (read
+[the instruction-file guide](../../INSTRUCTION-FILES.md) at `<plugin root>/INSTRUCTION-FILES.md` first); goals and runnable Measures in `.xp/milestones.md`. Every harness the
 roles name needs its binary on PATH; only the lead's harness needs the plugin. Then `/create-sprint`.
 
 ```
 python3 <plugin root>/scripts/xp.py setup
 ```
 
-The session banner prints the plugin root.
+The session banner prints the absolute `scripts/xp.py` path in its recover command;
+remove `/scripts/xp.py` to locate the plugin root.

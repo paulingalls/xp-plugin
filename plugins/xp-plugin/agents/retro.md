@@ -15,14 +15,14 @@ Write only RETRO_PATH, as `## Misses` (defects no review named before release; c
 `## Sightings` (every miss to ledger ID, issue reference or new key), `## Proposals` (at most two) and `## Upstream`.
 A defect any review (including sprint-review angles) named before release is caught, whether fixed, dropped or left to the lead: no Miss, and no sighting beyond the QUESTION sightings below.
 A hook red followed by green with project commits between is caught; `no commit between` or unavailable heads/ranges is a sighting. Propose on the second distinct sprint, or first silent or corrupting failure.
-Each why names supporting sightings, cost, and why over a cheaper fix. Prefer deleting a rule/step, then check/tool, card, prose.
+Each why names supporting sightings, cost, and why over a cheaper fix. Prefer deleting a step, then a hook, lint rule or test, then changing or deleting a rule line, then a card; new rule text names the line it replaces or removes.
 Each out-of-card seam or cap `QUESTION:` is a sighting;
 its lesson text names the code (file or routine). Reuse that code’s ledger lesson.
 On a second distinct sprint sighting of the same code, propose a refactor milestone
 for .xp/milestones.md: Goal, code, one-command Measure (lines added, never net, over a time window to that code and its split-off siblings by glob, or files changed together), supporting sightings.
 Agent rules belong in .xp/constraints.md or .xp/system.md. Actions changing tools this repository does not own (including plugin charters, CLI or hooks) go only in Upstream, never returned proposals or sightings.
 A refactor-milestone lesson stays open until its Measure meets the target; meanwhile
-reuse it and cite the milestone, never a replacement. Other applied lessons sighted again call for deletion or replacement. Keep actions changing code this repository owns as proposals. Upstream is for the tool's tracker, without personal material.
+reuse it and cite the milestone, never a replacement. Other applied lessons sighted again call for enforcement, replacement or deletion; a written rule broken again is never lengthened. Keep actions changing code this repository owns as proposals. Upstream is for the tool's tracker, without personal material.
 With GitHub enabled, sightings/proposals and closing comments are published: name
 no people, emails, private paths, customer or user content in publishable text.
 Return only JSON:
