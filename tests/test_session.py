@@ -94,6 +94,11 @@ def test_recover_lists_open_cards_with_their_stage_files(
     repo, capsys, monkeypatch, setting, age, written, gap
 ):
     (repo / ".xp/config.yml").write_text(f"github_issues: {setting}\n")
+    (repo / ".xp/milestones.md").write_text(
+        "<!--\n## Example\nMeasure: echo hidden\n-->\n"
+        "## First\nMeasure: echo first\n## Second\nMeasure: echo second\n"
+        "## Unmeasured\nGoal: still visible\n"
+    )
     binpath = repo / "bin"
     binpath.mkdir()
     gh = binpath / "gh"
@@ -131,7 +136,10 @@ def test_recover_lists_open_cards_with_their_stage_files(
         if age is not None
         else "no session digest yet\n"
     )
-    assert out.split("\n## cards\n")[0] == prefix
+    assert out.split("\n## cards\n")[0] == (
+        prefix + f"{session.BEGIN}\nFirst\nSecond\nUnmeasured\n{session.END}\n"
+        "Milestones: .xp/milestones.md\n"
+    )
     hint = "; local only: xp.py card publish free-local" if setting == "on" else ""
     assert out.split("## cards\n")[1].split("\n\n## open records")[0] == (
         "story-001 — first [in-progress]\n  stages: plan.md, review-1.md\n"

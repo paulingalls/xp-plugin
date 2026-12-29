@@ -162,7 +162,7 @@ work.py and session_start.py's command surface.
 ```
 xp.py setup                       scaffold .xp/ and the hooks; refuses if .xp/ exists
 xp.py release stamp               publish merged change notes; push trunk and tag
-xp.py recover                     show milestone Measures, print digest, card statuses, open records (SessionStart prints the command)
+xp.py recover                     show dated digest, milestone titles, card statuses, open records (SessionStart prints the command)
 
 xp.py sprint plan <id>            fresh slate reviewer reads the slate, writes sprints/<id>/slate-review.md
 xp.py sprint open <id>            cut sprint-<id>, record it
@@ -373,11 +373,11 @@ remaining notes get one retry. Changed local state refuses destructive recovery.
   on Issue and the `card` label, even with sharing off. A failure prints all
   remaining gh commands for manual recovery; post-merge cannot rerun after release.
 - The lead writes `session.md` at every close: intent, surprises, tack chosen, next step,
-  under 30 lines. `xp.py recover` shows each milestone's Measure first and never runs it
-  (a session start must not run a repo's shell unasked); free mint runs them from the
-  invoking checkout, with a 60-second timeout per command. Each reading names wall
+  under 30 lines. `xp.py recover` prints the dated digest, then milestone titles without
+  running Measures (a session start must not run a repo's shell unasked); free mint
+  runs them from the invoking checkout, with a 60-second timeout per command. Each reading names wall
   seconds, branch, short SHA and dirty state. Failures print their status and output
-  and continue. Recover then prints the digest, every non-done card's title and status,
+  and continue. Recover follows the milestones with every non-done card's title and status,
   and open bugs and debts. That is the recovery block. Nothing else needs recovering
   because nothing else is state.
 

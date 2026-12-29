@@ -4,6 +4,18 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.28.4
+
+- `recover` prints the dated session digest first, then milestone titles. It no longer prints
+  each milestone's Measure command, which could fill the part of a long output that a harness
+  shows and hide the digest. `xp.py free <slug>` still runs the Measures.
+- A lead is told to read `.xp/system.md` before writing cards, by `xp.py free` and by
+  `/create-sprint`. Spawned agents receive that file; the lead does not.
+- The session-start text is as short as in v1.28.2 again. v1.28.3 made it 34 bytes longer, which
+  cut the end of a `constraints.md` that was over the 4,000-byte cap. Skip v1.28.3.
+
+Release steps: none.
+
 ## v1.28.3
 
 - `recover` prints a line above the session digest: when it was last written, the time now, and

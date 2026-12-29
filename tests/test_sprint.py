@@ -483,5 +483,3 @@ def test_post_merge_proves_release_sha_and_preserves_lead(
     assert not config.sprint_branch() and not git(root, "branch", "--list", "sprint-1")
     if proof == "same":
         assert "distance=" not in capsys.readouterr().out
-        assert xp.main(["recover"]) == 0
-        assert capsys.readouterr().out.splitlines()[1] == "First — not run: cat first.txt"
