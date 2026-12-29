@@ -5,6 +5,7 @@ import subprocess
 import sys
 import time
 import traceback
+from datetime import datetime
 from pathlib import Path
 
 from xpcore import cards, config, gitx, launch, records, retro, shared
@@ -130,7 +131,21 @@ def print_milestones(run: bool = True) -> None:
 def cmd_recover(args) -> int:
     print_milestones(run=False)
     digest = data_root() / "session.md"
-    print(digest.read_text().rstrip() if digest.is_file() else "no session digest yet")
+    if digest.is_file():
+        written, now = digest.stat().st_mtime, time.time()
+        stamps = [
+            datetime.fromtimestamp(epoch).astimezone().strftime("%Y-%m-%d %H:%M:%S %Z %z")
+            for epoch in (written, now)
+        ]
+        for unit, seconds in (("day", 86400), ("hour", 3600), ("minute", 60), ("second", 1)):
+            count = int((now - written) / seconds)
+            if count or seconds == 1:
+                gap = f"{count} {unit}{'' if count == 1 else 's'}"
+                break
+        print(f"Session digest written: {stamps[0]}; now: {stamps[1]}; gap: {gap}")
+        print(digest.read_text().rstrip())
+    else:
+        print("no session digest yet")
     print("\n## cards")
     if not cards.plan_path().is_file():
         print(f"no plan at {cards.plan_path()}")

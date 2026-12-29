@@ -369,7 +369,8 @@ def cmd_free_land(args) -> int:
 def rewrite_session() -> None:
     print(
         f"next: rewrite {data_root() / 'session.md'}: intent, surprises, tack chosen,"
-        " next step; under 30 lines"
+        " next step; under 30 lines; leave out what the repo or GitHub already records,"
+        " such as versions, caps and open PRs"
     )
 
 
