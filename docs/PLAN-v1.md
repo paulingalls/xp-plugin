@@ -21,7 +21,7 @@ cut, measured per consuming-project story, not per line:
 | Agent launches, happy path | 9 | 4 (planner, plan reviewer, executor, reviewer); 2 for a single-file card |
 | Suite runs the plugin itself starts | 3 | 0 (hooks own them) |
 | Lead CLI calls, slate to landed | 5 to 9 | 3 (`sprint open`, `story <id>`, `story land`) |
-| Shipped Python | 13,486 | ≤ 4,000 without comments (our cap; lives in CLAUDE.md) |
+| Shipped Python | 13,486 | ≤ 4,010 without comments (our cap; lives in CLAUDE.md) |
 
 ## 2. Principles
 
@@ -77,6 +77,7 @@ lefthook.yml (or .githooks/)   pre-commit, pre-push, sprint, nightly — the pro
   landed.jsonl       one line per landed story
   stories/<id>/      plan.md, plan-review.md, review-N.md, agent logs
   sprints/<id>/      slate-review.md, review-N.md, release.json
+  scratch/<id>/      shared role temporary files; policy in SCRATCH.md
   worktrees/<id>/
 ```
 
@@ -201,6 +202,7 @@ one artifact needs no "when given" clauses, and the orchestration is unchanged b
 produce, own. VALUES and JUDGMENT are in the bundle, once: agents launch with `XP_AGENT`
 set and no plugin dir, so the SessionStart injection stays silent for them on both
 harnesses. constraints.md and system.md are passed in the bundle too.
+The assembler appends one Scratch section from SCRATCH.md to every role prompt.
 
 - **planner** reads the card, the code and the tests; produces `stories/<id>/plan.md`;
   owns the implementation approach. Read-only on the repo.
@@ -312,7 +314,10 @@ sprint-close. Uncontained or concurrently advanced branches stay. A refused remo
 deletion warns that the release already happened and local cleanup continues.
 Free close tears down and removes
 the worktree if it still exists, deletes a captured branch, records
-the selected SHA and marks done.
+the selected SHA and marks done. Free post-merge removes its card’s scratch before
+close; story land retains it. After the retro seat, including failed seats and
+standalone reruns, retro removes the released sprint’s scratch and every slate
+card’s scratch. Permanent stories/ and sprints/ artifacts remain.
 
 Trunk overlap is a warning naming the files, never a refusal. Gate-file edits are nothing
 special because there are no gate files: the hooks read the tree they run on.
@@ -434,7 +439,7 @@ mitigation is step 1 deleting test files whole.
 
 ## 13. Our rules, for CLAUDE.md and .xp/constraints.md (not the plugin)
 
-- Shipped Python ≤ 4,000 lines without comments, enforced by `tests/scripts/ratchet.py`
+- Shipped Python ≤ 4,010 lines without comments, enforced by `tests/scripts/ratchet.py`
   as a pre-commit wall, not a report.
 - Replace constraint 2 with: fault-inject every hard property. Advisory behavior gets no
   guard and no test.

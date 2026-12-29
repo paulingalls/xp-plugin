@@ -89,12 +89,20 @@ def test_free_post_merge_releases_tested_merge_off_dirty_lead(
         git(root, "branch", "-D", "free-fix-x")
     commit(root, manifest("1.2.0"), "later release")
     git(root, "push", "-q", "origin", "main")
+    scratch = data / "scratch/free-fix/nested/output"
+    other = data / "scratch/free-other/nested/output"
+    for path in (scratch, other):
+        path.parent.mkdir(parents=True)
+        path.write_bytes(b"keep\x00output")
     before = park_lead(root)
     git(root, "branch", "-f", "main", stale)
     git(root, "update-ref", "refs/remotes/origin/main", stale)
     assert xp.main(["free", "post-merge", "fix", "--dry-run"]) == 0
+    assert scratch.read_bytes() == other.read_bytes() == b"keep\x00output"
     assert wt.exists() == (not deleted) and not git(root, "tag", "--list")
     assert xp.main(["free", "post-merge", "fix"]) == 0
+    assert not (data / "scratch/free-fix").exists()
+    assert other.read_bytes() == b"keep\x00output"
     assert lead_state(root) == before
     assert trace.read_text().splitlines() == ([] if deleted else ["teardown"])
     out = capsys.readouterr().out

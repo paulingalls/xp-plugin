@@ -4,6 +4,21 @@ Release notes started at v0.6.0; earlier entries are summarized from their
 tag and merge messages. Full detail lives in the merge history and the
 per-sprint review reports.
 
+## v1.29.0
+
+- Every role is told one place for temporary files: `<data>/scratch/<id>/`, where `<id>` is its
+  card, or its sprint when it has no card, and never a path under `/tmp`. Roles had been leaving
+  folders in `/tmp` that nothing removed. The rule is in `SCRATCH.md` in the installed plugin.
+- The folder is shared by a card's roles, so a reviewer can read what the executor left there. It
+  is kept when a story lands on the sprint branch.
+- Sprint post-merge, a rerun of `xp.py retro <id>` and free post-merge delete it. Anything that
+  must outlive the release belongs in the handback or findings text.
+
+Release steps:
+- Folders that earlier cards left in `/tmp` or under `stories/<id>/` in the data directory are not
+  removed. Delete them by hand when no card is running.
+- In Codex, approve the plugin's hook again with `/hooks`.
+
 ## v1.28.6
 
 - Codex roles get their effort through `--effort`. The old `-c model_reasoning_effort` form is
