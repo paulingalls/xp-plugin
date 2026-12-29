@@ -4,3 +4,5 @@ __pycache__/
 .ruff_cache/
 .DS_Store
 .idea/
+node_modules/
+.venv/

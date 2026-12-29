@@ -1,0 +1,10 @@
+version: 1
+project: xp-plugin
+worker:
+  setup: bun install --frozen-lockfile
+  inputs: [package.json, bun.lock]
+generate:
+  run: uv run --frozen python tests/scripts/proof_tasks.py
+  inputs: [$suite, tests/**/*.py]
+inputs:
+  suite: [.python-version, tests/conftest.py, pytest.ini, pyproject.toml, uv.lock, plugins/xp-plugin/**]
