@@ -1,50 +1,43 @@
 # Where a project's agent instructions go
 
-Plugin delivery and native harness discovery are separate. This guide describes both;
-size targets marked *(judgment)* are advice, not enforced limits.
+Two things deliver instructions: the plugin, and each harness loading its own files.
+Harness facts are defaults, checked with Claude Code 2.1.358 and Codex 0.180.0; settings
+can change them. Lines marked *(judgment)* are advice, not enforced limits.
 
 ## Who receives what
 
-“Lead” is the session you talk to. “Role” is an agent `xp.py` spawns. “Whole” below
-means placed in the plugin prompt without plugin truncation, subject to harness context limits.
+"Lead" is the session you talk to. "Role" is an agent `xp.py` spawns.
 
-| Plugin source | Lead, either harness | Role, either harness |
-|---|---|---|
-| VALUES, JUDGMENT | whole | whole |
-| PROCESS | whole | no |
-| `.xp/constraints.md` | head, within session-start room | whole |
-| `.xp/system.md` | no automatic delivery | whole |
-| Session digest (`session.md`) | through `recover` | retro evidence |
-| Card, plan, findings | authors or reads as needed | only those supplied by the calling stage |
+| Source | Claude lead | Codex lead | Claude role | Codex role |
+|---|---|---|---|---|
+| Plugin VALUES, JUDGMENT | whole | whole | whole | whole |
+| Plugin PROCESS | whole | whole | no | no |
+| `.xp/constraints.md` | head, up to the room left | same | whole | whole |
+| `.xp/system.md` | **no** | **no** | whole | whole |
+| `CLAUDE.md` | whole | only through `AGENTS.md` | whole | only through `AGENTS.md` |
+| `AGENTS.md` | only when there is no `CLAUDE.md` | first 32 KiB | only when there is no `CLAUDE.md` | first 32 KiB |
+| Claude private memory index | yes | no | **yes**, on the lead's machine | no |
+| Session digest (`session.md`) | through `recover` | through `recover` | retro only | retro only |
 
-`constraints.md` is the only project file the plugin automatically delivers to both
-lead and roles. The lead should read `system.md` before writing a slate.
-The guide itself is read on demand; it is neither injected nor scaffolded.
+- `constraints.md` is the only project file the plugin itself delivers to all four.
+- The lead writes cards and never receives `system.md`: read it before writing one.
+- `CLAUDE.md` and private memory are not lead-only: Claude roles load both.
 
-Native discovery also applies to launched roles; the plugin does not disable it.
-Defaults below depend on harness version, settings, file location and exclusions.
-See [Claude memory](https://code.claude.com/docs/en/memory) and
+Sources: [Claude memory](https://code.claude.com/docs/en/memory),
 [Codex instructions](https://learn.chatgpt.com/docs/agent-configuration/agents-md).
 
-| Native source | Claude lead and roles | Codex lead and roles |
+## Share CLAUDE.md with Codex
+
+| `AGENTS.md` is | Codex gets | Claude gets |
 |---|---|---|
-| `CLAUDE.md` | discovered project instructions by default | not a default discovery filename |
-| `AGENTS.md` | current versions support it; default choice depends on CLAUDE files above/in the working directory | project chain from root to working directory |
-| Private `MEMORY.md` index | when auto-memory is enabled and available at its configured location | no Claude memory loading |
+| absent | nothing from `CLAUDE.md` | `CLAUDE.md` |
+| a symlink to `CLAUDE.md` | the same text, in context at the start | `CLAUDE.md`, once |
+| a note saying "read CLAUDE.md" | the note; the rest only if the model opens the file | `CLAUDE.md` |
 
-Claude can use CLAUDE files, AGENTS files or both, depending on settings. A project's
-native imports may also deliver `system.md`; that is separate from plugin delivery.
-
-## Share instructions with Codex
-
-Codex checks `AGENTS.override.md`, then `AGENTS.md`, then configured fallback names,
-one file per directory. `CLAUDE.md` can be configured as a fallback; it is not one by default.
-The project chain has a configurable aggregate budget, 32 KiB by default, not per file.
-A short AGENTS note saying “read CLAUDE.md” delivers only the note until the model
-chooses to open the file. A committed `AGENTS.md` symlink to `CLAUDE.md` shares one
-source where checkout symlinks are supported; verify this on each platform.
-Alternatively maintain AGENTS as the shared source and import it from CLAUDE for
-Claude sessions that need that bridge. Avoid two independently edited copies. *(judgment)*
+Commit the symlink, so worktrees carry it. Codex reads one file per directory from the
+root down, `AGENTS.override.md` before `AGENTS.md`, and 32 KiB is the default for all of
+them together (`project_doc_max_bytes`). Past it the tail is dropped, with a warning in the
+role's log that nobody reads on a green run.
 
 ## Where a new rule goes
 
