@@ -27,7 +27,8 @@ every shipped path is walked by hand in a scratch consumer before a release.
 - `tests/scripts/ratchet.py` — the size wall the sprint hook runs
 
 **Worktree setup**: `bun install --frozen-lockfile` installs the pinned dev-only
-proof CLI. Proof hosts need bun, uv, git and gitleaks. Tasks use
+proof CLI. Proof hosts need bun, uv, git and gitleaks.
+`tests/scripts/setup-linux-worker.sh` sets up a Linux one. Tasks use
 `uv run --frozen pytest` with the locked dev environment. Worker setup uses the
 same frozen Bun install. Publish the branch before full-suite Acceptance so
 workers can fetch it. Every card's Acceptance ends with `bunx --no-install proof
