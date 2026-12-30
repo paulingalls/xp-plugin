@@ -1,6 +1,6 @@
 {
   "dependencies": {},
   "devDependencies": {
-    "@pi-innovations/proof": "git+https://github.com/paulingalls/proof.git#v0.79.2"
+    "@pi-innovations/proof": "git+https://github.com/paulingalls/proof.git#v0.83.2"
   }
 }
