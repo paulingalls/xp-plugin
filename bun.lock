@@ -4,11 +4,11 @@
   "workspaces": {
     "": {
       "devDependencies": {
-        "@pi-innovations/proof": "git+https://github.com/paulingalls/proof.git#v0.79.2",
+        "@pi-innovations/proof": "git+https://github.com/paulingalls/proof.git#v0.83.2",
       },
     },
   },
   "packages": {
-    "@pi-innovations/proof": ["@pi-innovations/proof@github:paulingalls/proof#c402e7a", { "hasInstallScript": true, "bin": { "proof": "src/cli.ts" } }, "paulingalls-proof-c402e7a", "sha512-PqOvz2lqgB5jKNT2ighhD33F8FLXyrpBdpNpmlkX2EQTS/KdA3ouxh7mrTishFtxbCQRLGizQQUqMK6fEhCiVA=="],
+    "@pi-innovations/proof": ["@pi-innovations/proof@github:paulingalls/proof#deab1d4", { "hasInstallScript": true, "bin": { "proof": "src/cli.ts" } }, "paulingalls-proof-deab1d4", "sha512-9yAG5wpmfqSQrbvs9XcLVgdxqsRSh+YlnLzZ/onrpDFLIAGyqeJ/Tj4VPzWjx5f5889oNSgQQbnuQ1baRpasUQ=="],
   }
 }
